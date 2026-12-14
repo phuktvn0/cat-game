@@ -1,0 +1,2 @@
+# Thay pub-XXXXXXXXXXXXXXXX bằng Publisher ID Google AdSense của bạn trước khi public
+google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
