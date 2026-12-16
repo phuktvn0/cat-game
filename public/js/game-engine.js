@@ -80521,6 +80521,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
   function Ha(o) {
     return (Wn.add(o), () => Wn.delete(o));
   }
+  function formatMultiplier(value) {
+    return `×${Number(value.toFixed(2))}`;
+  }
   function Zt(o) {
     let m = o();
     return (
@@ -80746,10 +80749,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         crossDockBonus: 0,
         capacityMult: 1,
         tripSpeedBonus: 0,
-        description: A(
-          "M\u1EDF d\xE2y chuy\u1EC1n so\u1EA1n h\xE0ng, Kho L\u1EA1nh & xe t\u1EA3i th\xF9ng, h\xE0ng \xD71.8.",
-          "Unlocks Cold Storage, 3-truck fleet, and \xD71.8 parcel value.",
-        ),
+        get description() {
+          return A(
+            `Mở dây chuyền soạn hàng, Kho Lạnh & xe tải thùng, hàng ${formatMultiplier(this.skuMult)}.`,
+            `Unlocks Cold Storage, 3-truck fleet, and ${formatMultiplier(this.skuMult)} parcel value.`,
+          );
+        },
       },
       3: {
         tier: 3,
@@ -80768,10 +80773,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         crossDockBonus: 0.25,
         capacityMult: 1,
         tripSpeedBonus: 0,
-        description: A(
-          "M\u1EDF B\u1EBFn T\xE0u, Trung Chuy\u1EC3n Nhanh (+25% t\u1ED1c \u0111\u1ED9), Chu\u1ED7i L\u1EA1nh \xD73.2.",
-          "Unlocks Harbor Customs, Cross-Dock (+25% speed), Cold Chain \xD73.2.",
-        ),
+        get description() {
+          return A(
+            `Mở Bến Tàu, Trung Chuyển Nhanh (+25% tốc độ), Chuỗi Lạnh ${formatMultiplier(this.skuMult)}.`,
+            `Unlocks Harbor Customs, Cross-Dock (+25% speed), Cold Chain ${formatMultiplier(this.skuMult)}.`,
+          );
+        },
       },
       4: {
         tier: 4,
@@ -80787,10 +80794,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         crossDockBonus: 0.25,
         capacityMult: 1.2,
         tripSpeedBonus: 0,
-        description: A(
-          "M\u1EDF B\xE3i Bay, C\u1EA9u L\u1EDBn (+20% t\u1EA3i xe), H\xE0ng Xu\u1EA5t Kh\u1EA9u \xD78.0.",
-          "Unlocks Drone Hub, Mega Cranes (+20% truck load), Container \xD78.0.",
-        ),
+        get description() {
+          return A(
+            `Mở Bãi Bay, Cẩu Lớn (+20% tải xe), Hàng Xuất Khẩu ${formatMultiplier(this.skuMult)}.`,
+            `Unlocks Drone Hub, Mega Cranes (+20% truck load), Container ${formatMultiplier(this.skuMult)}.`,
+          );
+        },
       },
       5: {
         tier: 5,
@@ -80809,10 +80818,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         crossDockBonus: 0.25,
         capacityMult: 1.2,
         tripSpeedBonus: 0.2,
-        description: A(
-          "C\u1EA3ng H\xE0ng Kh\xF4ng To\xE0n C\u1EA7u (+20% t\u1ED1c \u0111\u1ED9 chuy\u1EBFn), gi\xE1 tr\u1ECB h\xE0ng \xD720.0.",
-          "Global Air Freight (+20% trip speed) and \xD720.0 parcel value.",
-        ),
+        get description() {
+          return A(
+            `Cảng Hàng Không Toàn Cầu (+20% tốc độ chuyến), giá trị hàng ${formatMultiplier(this.skuMult)}.`,
+            `Global Air Freight (+20% trip speed) and ${formatMultiplier(this.skuMult)} parcel value.`,
+          );
+        },
       },
     }));
   oe[2].unlockCost;
@@ -81422,6 +81433,24 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       "cust_vault",
       "drone_pad",
       "drone_radar",
+      "in_display",
+      "in_kiosk",
+      "sort_belt",
+      "sort_robot",
+      "disp_label",
+      "disp_bike",
+      "pwr_solar",
+      "pwr_coil",
+      "lounge_game",
+      "lounge_tank",
+      "garage_wash",
+      "garage_bot",
+      "cold_ice",
+      "cold_chiller",
+      "cust_xray",
+      "cust_forklift",
+      "drone_charger",
+      "drone_launcher",
     ];
   function Qt(o, m, t, l, p, h, i, n, e) {
     return {
@@ -81877,6 +81906,204 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           chestChancePerLv: 0.008,
         },
       ),
+      in_display: Qt(
+        "in_display",
+        "inbound",
+        A("T\u1EE7 Tr\u01B0ng B\xE0y", "Display Case"),
+        [A("K\u1EC7 G\u1ED7 B\xE0y H\xE0ng", "Wooden Shelf"), A("T\u1EE7 K\xEDnh C\xF3 \u0110\xE8n", "Lit Glass Case"), A("T\u1EE7 Tr\u01B0ng B\xE0y Hologram", "Holo Showcase")],
+        "glow",
+        400,
+        7,
+        A("+25 Thu h\xFAt & +6% gi\xE1 tr\u1ECB/c\u1EA5p", "+25 Attraction & +6% value/lv"),
+        { attractionPerLv: 25, valueBonusPerLv: 0.06, qualityPerLv: 2, unlockTier: 2 },
+      ),
+      in_kiosk: Qt(
+        "in_kiosk",
+        "inbound",
+        A("M\xE1y T\u1EF1 G\u1EEDi H\xE0ng", "Self-Service Kiosk"),
+        [A("H\u1ED9p G\u1EEDi H\xE0ng", "Drop Box"), A("T\u1EE7 G\u1EEDi H\xE0ng Th\xF4ng Minh", "Smart Lockers"), A("Kiosk Robot", "Robot Kiosk")],
+        "blink",
+        1500,
+        7.5,
+        A("+15% t\u1ED1c \u0111\u1ED9 C\u1EEDa H\xE0ng & +20 Thu h\xFAt/c\u1EA5p", "+15% Shop speed & +20 Attraction/lv"),
+        { speedBonusPerLv: 0.15, attractionPerLv: 20, qualityPerLv: 2, powerPerLv: 2, unlockTier: 3 },
+      ),
+      sort_belt: Qt(
+        "sort_belt",
+        "sorting",
+        A("B\u0103ng Chuy\u1EC1n", "Conveyor Belt"),
+        [A("M\xE1ng Tr\u01B0\u1EE3t G\u1ED7", "Wooden Chute"), A("B\u0103ng Chuy\u1EC1n Con L\u0103n", "Roller Conveyor"), A("B\u0103ng Chuy\u1EC1n T\u1EEB T\xEDnh", "Maglev Belt")],
+        "shake",
+        450,
+        7,
+        A("+15% t\u1ED1c \u0111\u1ED9 Kho H\xE0ng/c\u1EA5p", "+15% Warehouse speed/lv"),
+        { speedBonusPerLv: 0.15, powerPerLv: 2, unlockTier: 2 },
+      ),
+      sort_robot: Qt(
+        "sort_robot",
+        "sorting",
+        A("Robot So\u1EA1n H\xE0ng", "Picking Robot"),
+        [A("Xe \u0110\u1EA9y So\u1EA1n H\xE0ng", "Picking Cart"), A("Xe T\u1EF1 H\xE0nh AGV", "AGV Robot"), A("Tay Robot So\u1EA1n H\xE0ng", "Robot Arm")],
+        "blink",
+        1600,
+        7.5,
+        A("+10% gi\xE1 tr\u1ECB & +10% t\u1ED1c \u0111\u1ED9/c\u1EA5p", "+10% value & +10% speed/lv"),
+        { valueBonusPerLv: 0.1, speedBonusPerLv: 0.1, qualityPerLv: 2, powerPerLv: 3, unlockTier: 3 },
+      ),
+      disp_label: Qt(
+        "disp_label",
+        "dispatch",
+        A("M\xE1y D\xE1n Nh\xE3n", "Label Printer"),
+        [A("Cu\u1ED9n Nh\xE3n & B\xFAt", "Label Roll"), A("M\xE1y In Nh\xE3n", "Label Printer"), A("M\xE1y D\xE1n Nh\xE3n T\u1EF1 \u0110\u1ED9ng", "Auto Labeler")],
+        "scan",
+        500,
+        7.5,
+        A("+8% gi\xE1 tr\u1ECB & -4% th\u1EDDi gian chuy\u1EBFn/c\u1EA5p", "+8% value & -4% trip time/lv"),
+        { valueBonusPerLv: 0.08, tripSpeedPerLv: 0.04, qualityPerLv: 2, unlockTier: 2 },
+      ),
+      disp_bike: Qt(
+        "disp_bike",
+        "dispatch",
+        A("Xe Giao Nhanh", "Express Courier"),
+        [A("Xe \u0110\u1EA1p Ch\u1EDF H\xE0ng", "Cargo Bike"), A("Xe M\xE1y \u0110i\u1EC7n", "E-Scooter"), A("Drone Giao H\xE0ng", "Delivery Drone")],
+        "bolt",
+        1800,
+        7.5,
+        A("+2 ki\u1EC7n m\u1ED7i chuy\u1EBFn & -5% th\u1EDDi gian chuy\u1EBFn/c\u1EA5p", "+2 parcels per trip & -5% trip time/lv"),
+        { capBonusPerLv: 2, tripSpeedPerLv: 0.05, powerPerLv: 2, unlockTier: 3 },
+      ),
+      pwr_solar: Qt(
+        "pwr_solar",
+        "power_plant",
+        A("Pin M\u1EB7t Tr\u1EDDi", "Solar Array"),
+        [A("T\u1EA5m Pin Nh\u1ECF", "Small Panel"), A("D\xE0n Pin M\u1EB7t Tr\u1EDDi", "Solar Rack"), A("Pin M\u1EB7t Tr\u1EDDi L\u01B0\u1EE3ng T\u1EED", "Quantum Solar")],
+        "glow",
+        450,
+        7,
+        A("+7 kW c\xF4ng su\u1EA5t/c\u1EA5p", "+7 kW capacity/lv"),
+        { powerGenPerLv: 7, powerPerLv: 0, unlockTier: 2 },
+      ),
+      pwr_coil: Qt(
+        "pwr_coil",
+        "power_plant",
+        A("Cu\u1ED9n Tesla", "Tesla Coil"),
+        [A("M\xE1y Bi\u1EBFn \xC1p", "Transformer"), A("Cu\u1ED9n Tesla", "Tesla Coil"), A("L\xF5i Plasma", "Plasma Core")],
+        "bolt",
+        900,
+        7.5,
+        A("+8 kW & +3% t\u1ED1c \u0111\u1ED9 to\xE0n kho/c\u1EA5p", "+8 kW & +3% all-room speed/lv"),
+        { powerGenPerLv: 8, speedBonusPerLv: 0.03, qualityPerLv: 2, powerPerLv: 0, unlockTier: 3 },
+      ),
+      lounge_game: Qt(
+        "lounge_game",
+        "cat_lounge",
+        A("G\xF3c Gi\u1EA3i Tr\xED", "Game Corner"),
+        [A("B\xE0n C\u1EDD", "Board Game Table"), A("M\xE1y Ch\u01A1i Game", "Arcade Cabinet"), A("Bu\u1ED3ng Th\u1EF1c T\u1EBF \u1EA2o", "VR Pod")],
+        "blink",
+        700,
+        7,
+        A("+6 T\u1EC9nh t\xE1o & +15 Thu h\xFAt/c\u1EA5p", "+6 Mood & +15 Attraction/lv"),
+        { moodBonusPerLv: 6, attractionPerLv: 15, unlockTier: 2 },
+      ),
+      lounge_tank: Qt(
+        "lounge_tank",
+        "cat_lounge",
+        A("B\u1EC3 C\xE1", "Aquarium"),
+        [A("B\u1EC3 C\xE1 Tr\xF2n", "Fish Bowl"), A("B\u1EC3 C\xE1 San H\xF4", "Coral Tank"), A("B\u1EC3 C\xE1 Hologram", "Holo Aquarium")],
+        "sway",
+        1200,
+        7,
+        A("+8 T\u1EC9nh t\xE1o, +20 Thu h\xFAt & +0.6% r\u01B0\u01A1ng/c\u1EA5p", "+8 Mood, +20 Attraction & +0.6% chest/lv"),
+        { moodBonusPerLv: 8, attractionPerLv: 20, chestChancePerLv: 0.006, unlockTier: 3 },
+      ),
+      garage_wash: Qt(
+        "garage_wash",
+        "fleet_garage",
+        A("Tr\u1EA1m R\u1EEDa Xe", "Wash Bay"),
+        [A("X\xF4 & V\xF2i N\u01B0\u1EDBc", "Bucket & Hose"), A("M\xE1y R\u1EEDa \xC1p L\u1EF1c", "Pressure Washer"), A("C\u1ED5ng R\u1EEDa T\u1EF1 \u0110\u1ED9ng", "Auto Wash Arch")],
+        "mist",
+        3000,
+        7,
+        A("-5% th\u1EDDi gian chuy\u1EBFn & +4% th\u01B0\u1EDFng \u0110\u1EA7y xe/c\u1EA5p", "-5% trip time & +4% Full-Load bonus/lv"),
+        { tripSpeedPerLv: 0.05, ftlBonusPerLv: 0.04, powerPerLv: 2, unlockTier: 2 },
+      ),
+      garage_bot: Qt(
+        "garage_bot",
+        "fleet_garage",
+        A("Robot S\u1EEDa Xe", "Repair Bot"),
+        [A("Xe \u0110\u1EA9y \u0110\u1ED3 Ngh\u1EC1", "Tool Cart"), A("M\xE1y Ch\u1EA9n \u0110o\xE1n", "Diagnostic Unit"), A("Robot S\u1EEDa Xe", "Repair Robot")],
+        "sparks",
+        4500,
+        7.5,
+        A("+1 ki\u1EC7n m\u1ED7i chuy\u1EBFn & -4% th\u1EDDi gian chuy\u1EBFn/c\u1EA5p", "+1 parcel per trip & -4% trip time/lv"),
+        { capBonusPerLv: 1, tripSpeedPerLv: 0.04, qualityPerLv: 2, powerPerLv: 2, unlockTier: 3 },
+      ),
+      cold_ice: Qt(
+        "cold_ice",
+        "cold_chain",
+        A("M\xE1y L\xE0m \u0110\xE1", "Ice Maker"),
+        [A("Th\xF9ng \u0110\xE1", "Ice Chest"), A("M\xE1y L\xE0m \u0110\xE1", "Ice Machine"), A("M\xE1y T\u1EA1o B\u0103ng Tinh Th\u1EC3", "Crystal Ice Forge")],
+        "frost",
+        420000,
+        10,
+        A("+12% gi\xE1 tr\u1ECB ki\u1EC7n/c\u1EA5p", "+12% parcel value/lv"),
+        { valueBonusPerLv: 0.12, qualityPerLv: 2, powerPerLv: 2, unlockTier: 2 },
+      ),
+      cold_chiller: Qt(
+        "cold_chiller",
+        "cold_chain",
+        A("Th\xE1p L\xE0m L\u1EA1nh", "Chiller Tower"),
+        [A("Qu\u1EA1t H\u01A1i N\u01B0\u1EDBc", "Mist Cooler"), A("M\xE1y L\xE0m L\u1EA1nh C\xF4ng Nghi\u1EC7p", "Industrial Chiller"), A("Th\xE1p L\xE0m L\u1EA1nh Nit\u01A1", "Nitrogen Chiller")],
+        "mist",
+        650000,
+        10,
+        A("+10% gi\xE1 tr\u1ECB & +6% th\u01B0\u1EDFng \u0110\u1EA7y xe/c\u1EA5p", "+10% value & +6% Full-Load bonus/lv"),
+        { valueBonusPerLv: 0.1, ftlBonusPerLv: 0.06, qualityPerLv: 2, powerPerLv: 3, unlockTier: 3 },
+      ),
+      cust_xray: Qt(
+        "cust_xray",
+        "customs_hq",
+        A("M\xE1y Soi H\xE0ng", "X-Ray Scanner"),
+        [A("B\xE0n Ki\u1EC3m H\xE0ng", "Inspection Table"), A("M\xE1y Soi X-Quang", "X-Ray Belt"), A("C\u1ED5ng Qu\xE9t L\u01B0\u1EE3ng T\u1EED", "Quantum Scan Gate")],
+        "scan",
+        85000000,
+        14,
+        A("+12% gi\xE1 tr\u1ECB & +10% t\u1ED1c \u0111\u1ED9/c\u1EA5p", "+12% value & +10% speed/lv"),
+        { valueBonusPerLv: 0.12, speedBonusPerLv: 0.1, qualityPerLv: 2, powerPerLv: 3, unlockTier: 2 },
+      ),
+      cust_forklift: Qt(
+        "cust_forklift",
+        "customs_hq",
+        A("Xe N\xE2ng H\xE0ng", "Forklift"),
+        [A("Xe N\xE2ng Tay", "Pallet Jack"), A("Xe N\xE2ng \u0110i\u1EC7n", "Electric Forklift"), A("Robot B\u1ED1c X\u1EBFp", "Loader Robot")],
+        "lift",
+        120000000,
+        14,
+        A("+1 ki\u1EC7n m\u1ED7i chuy\u1EBFn & +6% th\u01B0\u1EDFng \u0110\u1EA7y xe/c\u1EA5p", "+1 parcel per trip & +6% Full-Load bonus/lv"),
+        { capBonusPerLv: 1, ftlBonusPerLv: 0.06, powerPerLv: 2, unlockTier: 3 },
+      ),
+      drone_charger: Qt(
+        "drone_charger",
+        "drone_hub",
+        A("Tr\u1EA1m S\u1EA1c Drone", "Drone Charger"),
+        [A("\u1ED4 S\u1EA1c Pin", "Battery Dock"), A("K\u1EC7 S\u1EA1c Nhanh", "Fast-Charge Rack"), A("Th\xE1p S\u1EA1c Kh\xF4ng D\xE2y", "Wireless Charge Tower")],
+        "bolt",
+        200000000000,
+        4.5,
+        A("-6% th\u1EDDi gian chuy\u1EBFn & +10% t\u1ED1c \u0111\u1ED9/c\u1EA5p", "-6% trip time & +10% speed/lv"),
+        { tripSpeedPerLv: 0.06, speedBonusPerLv: 0.1, qualityPerLv: 2, powerPerLv: 3, unlockTier: 2 },
+      ),
+      drone_launcher: Qt(
+        "drone_launcher",
+        "drone_hub",
+        A("B\u1EC7 Ph\xF3ng Drone", "Drone Launcher"),
+        [A("B\xE0n Ph\xF3ng Tay", "Launch Table"), A("Ray Ph\xF3ng", "Launch Rail"), A("\u1ED0ng Ph\xF3ng \u0110i\u1EC7n T\u1EEB", "Mag Launcher")],
+        "ring",
+        300000000000,
+        4.5,
+        A("+2 ki\u1EC7n m\u1ED7i chuy\u1EBFn & +20% gi\xE1 tr\u1ECB/c\u1EA5p", "+2 parcels per trip & +20% value/lv"),
+        { capBonusPerLv: 2, valueBonusPerLv: 0.2, qualityPerLv: 2, powerPerLv: 4, unlockTier: 3 },
+      ),
     })),
     Va = We(() => [
       {
@@ -82199,10 +82426,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         minBossLevel: 6,
         unlockCost: 25e5,
         revenueMult: 2.2,
-        description: A(
-          "\xD72.5 doanh thu. Gh\xE9p m\u1ED9t l\xF4 l\u1EDBn l\xEAn t\xE0u \u0111\u1EC3 nh\u1EADn ph\u1EE5 thu; \u0111\u1ED5i l\u1EA1i m\u1EA5t nhi\u1EC1u th\u1EDDi gian.",
-          "\xD72.5 revenue. Consolidate a large lot for a rail premium in exchange for a longer run.",
-        ),
+        get description() {
+          return A(
+            `${formatMultiplier(this.revenueMult)} doanh thu. Ghép một lô lớn lên tàu để nhận phụ thu; đổi lại mất nhiều thời gian.`,
+            `${formatMultiplier(this.revenueMult)} revenue. Consolidate a large lot for a rail premium in exchange for a longer run.`,
+          );
+        },
       },
       2: {
         id: 2,
@@ -82214,10 +82443,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         minBossLevel: 14,
         unlockCost: 120e6,
         revenueMult: 4.8,
-        description: A(
-          "\xD76 doanh thu. Ch\u1ECDn \u01B0u ti\xEAn l\xF4 l\u1EA1nh \u0111i nhanh ho\u1EB7c container \u0111\u1EA7y t\u1EA3i cho m\u1ED9t l\u01B0\u1EE3t b\u1EBFn.",
-          "\xD76 revenue. Choose chilled freight or a full container for the next berth slot.",
-        ),
+        get description() {
+          return A(
+            `${formatMultiplier(this.revenueMult)} doanh thu. Chọn ưu tiên lô lạnh đi nhanh hoặc container đầy tải cho một lượt bến.`,
+            `${formatMultiplier(this.revenueMult)} revenue. Choose chilled freight or a full container for the next berth slot.`,
+          );
+        },
       },
     })),
     gn = [0, 1, 2],
@@ -83437,6 +83668,13 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       Math.min(Ne, Math.round(((t = o.staff) == null ? void 0 : t[m]) ?? 1)),
     );
   }
+  // Counters (shop) and benches (warehouse) a room can hold at its tier: 2, then 3, then all 5.
+  var stationCaps = [2, 3, 5];
+  function stationCap(o, m) {
+    return m === "inbound" || m === "sorting"
+      ? stationCaps[Ae(o.stages?.[m]?.level ?? 1) - 1]
+      : Ne;
+  }
   function ys(o, m) {
     let t = Vs[m],
       l = Me(o, m),
@@ -83450,6 +83688,18 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         reqTier: 1,
         next: p,
       };
+    if (l >= stationCap(o, m)) {
+      let rt = Ae(o.stages[t.room].level) + 1;
+      return {
+        allowed: !1,
+        reason: "room",
+        cost: t.costs[l],
+        reqLevel: xs[rt - 2],
+        reqTier: t.reqTier[l],
+        roomTier: rt,
+        next: p,
+      };
+    }
     let h = t.costs[l],
       i = t.reqLevel[l],
       n = t.reqTier[l];
@@ -83540,17 +83790,24 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     return 3 + Me(o, "inbound");
   }
   var tn = { standard: 60, fragile: 60, express: 45, vip: 75 },
-    wh = 4,
-    Rs = 300,
+    wh = 3,
+    Rs = 75,
     Ch = 1,
-    Wa = 30,
-    $a = 30,
-    Kn = 120;
+    Wa = 45,
+    $a = 8,
+    Kn = 30;
   function qa(o, m) {
     let t = Math.max(100, o),
       l = 0.2 + 0.8 * Math.max(0.5, Math.min(1, m / t)),
       p = 1 + (0.35 * (t - 100)) / (t - 100 + 150);
     return { serviceMultiplier: l, valueMultiplier: p * l };
+  }
+  // Compare fares before and after this loss.
+  function appealLossText(o, loss) {
+    const previous = qa(o.maximum, o.attraction + loss).serviceMultiplier;
+    const percent = Math.round(100 * (1 - o.serviceMultiplier / previous));
+    return A(`Sức hút −${loss}`, `Appeal −${loss}`) +
+      (percent > 0 ? A(` (≈ −${percent}% doanh thu)`, ` (≈ −${percent}% revenue)`) : "");
   }
   function ja(o, m) {
     return Math.max(
@@ -83567,7 +83824,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     return Math.max(
       $a,
       Math.min(
-        o.stages.inbound.hasManager ? Kn : 90,
+        o.stages.inbound.hasManager ? Kn : 24,
         Math.floor((0.85 * Rs) / ja(o, m)),
       ),
     );
@@ -83613,8 +83870,13 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         o.serviceRecoverySec + 1e-7 >= Rs &&
         ((o.attractionPenalty = Math.max(0, l - Ch)), $i(o)));
   }
+  // Pause patience through welcome and the first-run core tutorial. Replaying the
+  // tutorial later (the Shop already has a manager) must not switch the penalty off.
+  function pauseCustomerWait(o) {
+    return !o.tutorial.welcomed || (!o.tutorial.dismissed && !o.stages.inbound.hasManager);
+  }
   function Eh(o, m, t) {
-    if (!(m > 0)) return 0;
+    if (!(m > 0) || pauseCustomerWait(o)) return 0;
     o.timelyServiceStreak > 0 &&
       ((o.serviceGapSec = (o.serviceGapSec || 0) + m),
       o.serviceGapSec > Wa && $i(o));
@@ -84069,6 +84331,29 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             (o.stats.firstAutoDelivery || o.stats.legacyRewardedUnlocked)
           );
   }
+  const SPEEDUP_ADS_PER_DAY = 8;
+  // Đọc hạn mức theo cùng ngày với quà đăng nhập.
+  function speedupAdsStatus(o, day = go()) {
+    let count = o.speedupAds?.day === day ? o.speedupAds.count : 0,
+      left = Math.max(0, SPEEDUP_ADS_PER_DAY - count);
+    // Hợp đồng mở trước khi có chuyến tự động đầu tiên, nên nút này chỉ xét thời gian chờ
+    // (Za) và trần ngày, không đòi cờ firstAutoDelivery như các quảng cáo khác.
+    return { ready: left > 0 && Za(o) < 1e-6, waitSec: Math.ceil(Za(o)), left };
+  }
+  function consumeSpeedupAd(o) {
+    let day = go(), { left, ready } = speedupAdsStatus(o, day);
+    if (!ready) return !1;
+    o.nextRewardedAt = Math.max(o.nextRewardedAt ?? 0, o.simTimeSec + qi.separation);
+    o.speedupAds = { day, count: SPEEDUP_ADS_PER_DAY - left + 1 };
+    return !0;
+  }
+  function speedupAdLabel(o) {
+    let { ready, waitSec, left } = speedupAdsStatus(o);
+    if (!left) return A("HẾT LƯỢT", "NO LEFT");
+    return ready
+      ? A("▶ -1 GIỜ (QC)", "▶ -1H (AD)")
+      : A(`CHỜ ${waitSec}s`, `WAIT ${waitSec}s`);
+  }
   function ki(o, m) {
     return (m === "return" ? Zn : m === "express" ? sn : ji)(o)
       ? ((o.nextRewardedAt = Math.max(
@@ -84262,11 +84547,14 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         !0)
       : !1;
   }
+  function roadReady(t) {
+    return t.phase === "loading" && !window.CatDispatchBoard?.held(t);
+  }
   function kr(o) {
     var m;
     let t = (m = o.freightDesk) == null ? void 0 : m.hold;
     if (t)
-      return o.trucks.find((l) => l.phase === "loading" && l.cargo <= t.cargo);
+      return o.trucks.find((l) => roadReady(l) && l.cargo <= t.cargo);
   }
   function so(o) {
     !o.freightDesk &&
@@ -84716,43 +85004,34 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       p = ((t = o.roomSlots) == null ? void 0 : t[m]) ?? 0;
     return Kh(l, p);
   }
+  // Room tier (1..3) that drives the hall art: stage rooms by level, Power by its level,
+  // special zones by facility level. Room items with unlockTier open with that tier.
+  function catRoomTierOf(o, m) {
+    if (m === "inbound" || m === "sorting" || m === "dispatch")
+      return Ae(o.stages?.[m]?.level ?? 1);
+    if (m === "power_plant") return Ni(o.powerLevel ?? 1);
+    let t = o.facilities?.[m];
+    return t?.unlocked ? ms(t.level ?? 1) : 1;
+  }
   function Ws(o, m) {
-    var t, l, p;
     let h = se[m],
-      i = ((t = o.roomSlots) == null ? void 0 : t[m]) ?? 0,
-      n = lu(o, m);
-    return h.room !== "inbound" &&
-      h.room !== "sorting" &&
-      h.room !== "dispatch" &&
-      h.room !== "power_plant" &&
-      !(
-        (p = (l = o.facilities) == null ? void 0 : l[h.room]) != null &&
-        p.unlocked
-      )
-      ? {
-          allowed: !1,
-          reason: "locked",
-          cost: n,
-          level: i,
-          maxLevel: h.maxLevel,
-        }
-      : i >= h.maxLevel
-        ? {
-            allowed: !1,
-            reason: "max",
-            cost: n,
-            level: i,
-            maxLevel: h.maxLevel,
-          }
-        : o.cash < n
-          ? {
-              allowed: !1,
-              reason: "cash",
-              cost: n,
-              level: i,
-              maxLevel: h.maxLevel,
-            }
-          : { allowed: !0, cost: n, level: i, maxLevel: h.maxLevel };
+      i = o.roomSlots?.[m] ?? 0,
+      r = { cost: lu(o, m), level: i, maxLevel: h.maxLevel, needTier: h.unlockTier ?? 1 },
+      open =
+        h.room === "inbound" ||
+        h.room === "sorting" ||
+        h.room === "dispatch" ||
+        h.room === "power_plant" ||
+        !!o.facilities?.[h.room]?.unlocked;
+    return !open
+      ? { allowed: !1, reason: "locked", ...r }
+      : i === 0 && r.needTier > catRoomTierOf(o, h.room)
+        ? { allowed: !1, reason: "tier", ...r }
+        : i >= h.maxLevel
+          ? { allowed: !1, reason: "max", ...r }
+          : o.cash < r.cost
+            ? { allowed: !1, reason: "cash", ...r }
+            : { allowed: !0, ...r };
   }
   function hu(o, m) {
     let t = Ws(o, m);
@@ -86297,6 +86576,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         claimedAchievements: [],
         dailyStreak: 0,
         lastDailyClaimDate: "",
+        speedupAds: { day: "", count: 0 },
         facilities: {
           cat_lounge: {
             unlocked: !1,
@@ -86386,6 +86666,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           acceptedOrder: !1,
           hiredManager: !1,
           dismissed: !1,
+          tour: null,
         },
         stats: {
           firstAutoDelivery: !1,
@@ -86424,7 +86705,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         (l.orderBoard[h] = ts(l, h)));
     return l;
   }
-  function _u(o, m, t = !0) {
+  function _u(o, m, t = !0, canReceive = !0) {
     var l, p, h, i, n, e, s;
     let r = Math.min(Math.max(m, 0), 0.1),
       a = {
@@ -86560,11 +86841,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           (o.orderBoardCooldowns[T] ?? 0) - r,
         )),
         o.orderBoardCooldowns[T] <= 0 && (o.orderBoard[T] = ts(o, T)));
+    const intakePaused=window.WarehouseJournal?.intakePaused(o)===true;
     if (
       (o.customerQueue || (o.customerQueue = []),
       t && (a.attractionLost = Eh(o, r, a.abandonedCustomerIds)),
-      (o.nextCustomerSpawnSec = (o.nextCustomerSpawnSec ?? ln) - r),
-      o.nextCustomerSpawnSec <= 0 &&
+      !intakePaused && ((o.nextCustomerSpawnSec = (o.nextCustomerSpawnSec ?? ln) - r),
+      o.nextCustomerSpawnSec <= 0) &&
         ((o.nextCustomerSpawnSec = ja(o, v)),
         o.customerQueue.length < Sh(o)
           ? o.customerQueue.push(Or(o, v.effectiveRevenuePerSec))
@@ -86612,7 +86894,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           a.droneDeliveries.push({ cash: b }));
       }
     }
-    if (o.stages.inbound.hasManager) {
+    if (o.stages.inbound.hasManager && !window.WarehouseJournal?.managerPaused?.(o,"inbound") && (!intakePaused || o.customerQueue?.length) && (canReceive || !o.customerQueue?.length)) {
       let T = Math.max(0, v.bufferInCap - o.bufferIn);
       if (T > 0) {
         let b = Math.min(T, v.inboundRate * r);
@@ -86635,7 +86917,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         }
       }
     }
-    if (o.stages.sorting.hasManager) {
+    if (o.stages.sorting.hasManager && !window.WarehouseJournal?.managerPaused?.(o,"sorting")) {
       let T = Math.max(0, v.bufferOutCap - o.bufferOut);
       if (T > 0 && o.bufferIn > 0) {
         let b = Math.min(o.bufferIn, T, v.sortRate * r);
@@ -86646,23 +86928,31 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     }
     so(o);
     let x = v.dispatchRate / Math.max(1, o.trucks.length);
+    const minimumStock = window.CatDispatchBoard?.reserveParcels(o,v) ?? 0;
     for (let T of o.trucks) {
       let b = T.tripTime * 0.5;
       if (T.phase === "loading") {
         if (
-          !o.stages.dispatch.hasManager ||
+          !roadReady(T) || !o.stages.dispatch.hasManager || window.WarehouseJournal?.managerPaused?.(o,"dispatch") ||
           ((e = o.freightDesk) != null && e.hold && T === kr(o))
         )
           continue;
         let S = Math.max(0, T.capacity - T.cargo);
-        if (S > 0 && o.bufferOut > 0) {
-          let C = Math.min(S, eu(o, T), x * 2.2 * r);
+        const surplus = Math.max(0,o.bufferOut-minimumStock);
+        if (S > 0 && surplus > 0) {
+          let C = Math.min(S, surplus, eu(o, T), x * 2.2 * r);
           ((T.cargo += C), (o.bufferOut -= C));
         }
-        T.timer += r;
+        const batching = o.dispatchBatching === true && !!window.CatDispatchBoard;
+        // A batching clock starts only once a parcel is aboard; otherwise
+        // leave the original timer and release behavior exactly as before.
+        if (batching && T.cargo < 1) T.timer = 0;
+        else T.timer += r;
         let w = T.cargo >= T.capacity - 0.01,
-          R = T.cargo >= 1 && T.timer >= 2.2 && o.bufferOut <= 0.05;
-        (w || R) &&
+          R = T.cargo >= 1 && (batching
+            ? T.timer >= window.CatDispatchBoard.batchSeconds
+            : T.timer >= 2.2 && o.bufferOut-minimumStock <= 0.05);
+        (w || R) && window.CatDispatchBoard?.autoRoadHasSlot?.(o)!==false &&
           (w && (T.cargo = T.capacity),
           (T.autoDeparture = !0),
           (T.departureQuote = void 0),
@@ -86770,6 +87060,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       (o.tapBoostTimer = Wl));
   }
   function Bu(o) {
+    if (window.WarehouseJournal?.intakePaused(o) && !o.customerQueue?.length)
+      return {moved:0, blockedReason:"intake-paused"};
     if (o.stages.inbound.manualCooldown > 0)
       return { moved: 0, blockedReason: "cooldown" };
     let m = Gt(o),
@@ -86842,27 +87134,32 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     let t = Gt(o);
     return tu(o, m, t);
   }
-  function xo(o, m = Gt(o)) {
-    if (!o.trucks.find((p) => p.phase === "loading")) return null;
-    let t = m.truckCapacity,
-      l = Math.min(t, Math.floor(o.bufferOut + 0.001));
-    return l < 1 ? null : { cargo: l, capacity: t, ...yo(o, m, l, t) };
+  function xo(o, m = Gt(o), truck = o.trucks.find(roadReady), maxLot = null) {
+    if (!truck) return null;
+    const capacity = m.truckCapacity;
+    const cargoOnBoard = Math.min(capacity, Math.max(0, truck.cargo || 0));
+    const target=maxLot===null ? capacity : Math.min(capacity,maxLot);
+    if (cargoOnBoard>target) return null;
+    const extra = Math.min(target - cargoOnBoard, Math.floor(o.bufferOut + 0.001));
+    const cargo = cargoOnBoard + extra;
+    return cargo < 1 ? null : { cargo, capacity, extra, ...yo(o, m, cargo, capacity) };
   }
-  function Nu(o) {
+  function Nu(o, truckNumber = null, maxLot = null) {
     let m = Gt(o);
     xe(o, m);
-    let t = o.trucks.find((n) => n.phase === "loading");
+    let t = truckNumber === null ? o.trucks.find(roadReady) : o.trucks[truckNumber-1];
+    if (truckNumber !== null && (!t || !roadReady(t)))
+      return {loaded:0,dispatched:false,ftl:false,blockedReason:"selected-unavailable"};
     if (!t)
-      return { loaded: 0, dispatched: !1, ftl: !1, blockedReason: "busy" };
-    if (o.bufferOut < 0.9)
-      return { loaded: 0, dispatched: !1, ftl: !1, blockedReason: "empty" };
-    let l = xo(o, m);
+      return { loaded: 0, dispatched: !1, ftl: !1,
+        blockedReason: o.trucks.some(v=>v.phase==="loading") ? "held" : "busy" };
+    let l = xo(o, m, t, maxLot);
     if (!l)
       return { loaded: 0, dispatched: !1, ftl: !1, blockedReason: "empty" };
     un(o);
-    let { cargo: p, cash: h, ftl: i } = l;
+    let { cargo: p, cash: h, ftl: i, extra } = l;
     return (
-      (o.bufferOut -= p),
+      (o.bufferOut = Math.max(0,o.bufferOut - extra)),
       (t.cargo = p),
       (t.departureQuote = { cash: h, ftl: i }),
       (t.autoDeparture = !1),
@@ -86896,7 +87193,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       !o.stages.inbound.hasManager && (o.quest.currentIndex > 0 || o.stats.manualInboundParcels < 4);
   }
   function managerPrice(o, stage) {
-    return stage === "inbound" && guidingShopHire(o) ? Math.min(ge.inbound, o.cash) : ge[stage];
+    return stage === "inbound" && guidingShopHire(o) ? Math.min(ge.inbound, Math.max(0, Math.floor(o.cash) - 20)) : ge[stage];
   }
   function Iu(o, m) {
     const t = o.stages[m];
@@ -87318,7 +87615,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       i >= 0 && Cs[i] && (h.clientName = Cs[i]);
     }
   }
-  var ca = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc"];
+  var ca = ["", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "UDc", "DDc", "TDc", "QaDc", "QiDc"];
   function Mi(o) {
     if (!Number.isFinite(o) || o <= 0) return "0";
     if (o < 1e3)
@@ -87327,8 +87624,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         : o % 1 === 0
           ? o.toString()
           : o.toFixed(1).replace(/\.0$/, "");
-    let m = Math.min(ca.length - 1, Math.floor(Math.log10(o) / 3)),
-      t = o / Math.pow(10, m * 3);
+    let m = Math.floor(Math.log10(o) / 3);
+    if (m >= ca.length) return o.toExponential(2).replace("e+", "e");
+    let t = o / Math.pow(10, m * 3);
     return `${(t >= 100 ? t.toFixed(0) : t >= 10 ? t.toFixed(1) : t.toFixed(2)).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1")}${ca[m]}`;
   }
   function mt(o) {
@@ -87369,6 +87667,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       o.stages.dispatch.level,
     );
   }
+  const minRankDCost = Math.min(...Va.filter((p) => p.rank === "D").map((p) => p.signCost));
   var Vi = We(() => [
     {
       id: "q1-first-inbound",
@@ -87446,8 +87745,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Sign a Brand Partner (Rank D)",
       ),
       description: A(
-        "V\xE0o H\u1EE3p \u0110\u1ED3ng \u2192 \u0110\u1ED1i T\xE1c k\xFD th\u01B0\u01A1ng hi\u1EC7u cho C\u1EEDa H\xE0ng ($120)",
-        "Open Orders \u2192 Partners and sign a Rank D brand for the Shop ($120)",
+        `Vào Hợp Đồng → Đối Tác ký thương hiệu cho Cửa Hàng (từ ${mt(minRankDCost)})`,
+        `Open Orders → Partners and sign a Rank D brand for the Shop (from ${mt(minRankDCost)})`,
       ),
       target: 1,
       rewardCash: 150,
@@ -87468,8 +87767,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Automate Warehouse",
       ),
       description: A(
-        "Thu\xEA M\xE8o Qu\u1EA3n L\xFD ($160) \u0111\u1EC3 Kho H\xE0ng t\u1EF1 so\u1EA1n \u0111\u01A1n",
-        "Hire a Manager Cat ($160) to automate the Warehouse",
+        `Thuê Mèo Quản Lý (${mt(ge.sorting)}) để Kho Hàng tự soạn đơn`,
+        `Hire a Manager Cat (${mt(ge.sorting)}) to automate the Warehouse`,
       ),
       target: 1,
       rewardCash: 110,
@@ -87480,11 +87779,11 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       id: "q8-build-coffee",
       title: A("X\xE2y Qu\xE1n C\xE0 Ph\xEA M\xE8o", "Build the Cat Caf\xE9"),
       description: A(
-        "M\u1EDF Qu\xE1n C\xE0 Ph\xEA M\xE8o ($450) gi\u1EEF m\xE8o vui v\u1EBB & +8% t\u1ED1c \u0111\u1ED9",
-        "Build the Cat Caf\xE9 ($450) to keep cats happy & +8% speed",
+        `Mở Quán Cà Phê Mèo (${mt(ne.cat_lounge.buildCost)}) giữ mèo vui vẻ & +8% tốc độ`,
+        `Build the Cat Café (${mt(ne.cat_lounge.buildCost)}) to keep cats happy & +8% speed`,
       ),
       target: 1,
-      rewardCash: 160,
+      rewardCash: 400,
       rewardReputation: 1,
       getProgress: (o) => {
         var m, t;
@@ -87568,14 +87867,13 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     },
     {
       id: "q14-ready-tier2",
-      title: A(
-        "S\u1EB5n s\xE0ng l\xEAn Kho T\u1EF1 \u0110\u1ED9ng",
-        "Ready for Hub Tier 2",
-      ),
-      description: A(
-        "\u0110\u01B0a c\u1EA3 3 ph\xF2ng ch\xEDnh \u0111\u1EA1t t\u1ED1i thi\u1EC3u C\u1EA5p 10",
-        "Bring Shop, Warehouse, and Loading Bay to at least Lv.10",
-      ),
+      title: A("Nâng cấp ba phòng chính", "Upgrade the Three Core Rooms"),
+      get description() {
+        return A(
+          `Đưa cả ba phòng chính lên ít nhất Cấp ${this.target}`,
+          `Bring Shop, Warehouse, and Loading Bay to at least Lv.${this.target}`,
+        );
+      },
       target: 10,
       rewardCash: 1800,
       rewardReputation: 3,
@@ -87588,8 +87886,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Unlock Hub Tier 2",
       ),
       description: A(
-        `M\u1EDF kh\xF3a H\u1EA1ng 2 (${mt(oe[2].unlockCost)}) n\xE2ng gi\xE1 tr\u1ECB h\xE0ng \xD71.8 & m\u1EDF Kho L\u1EA1nh`,
-        `Unlock Tier 2 (${mt(oe[2].unlockCost)}) for \xD71.8 parcel value & Cold Storage`,
+        `Mở khóa Hạng 2 (${mt(oe[2].unlockCost)}) nâng giá trị hàng ${formatMultiplier(oe[2].skuMult)} & mở Kho Lạnh`,
+        `Unlock Tier 2 (${mt(oe[2].unlockCost)}) for ${formatMultiplier(oe[2].skuMult)} parcel value & Cold Storage`,
       ),
       target: 2,
       rewardCash: 3500,
@@ -88547,6 +88845,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         dailyStreak: Number(o.dailyStreak ?? 0),
         lastDailyClaimDate:
           typeof o.lastDailyClaimDate == "string" ? o.lastDailyClaimDate : "",
+        speedupAds: {
+          day: typeof o.speedupAds?.day === "string" ? o.speedupAds.day : "",
+          count: Number.isInteger(o.speedupAds?.count)
+            ? Math.max(0, Math.min(SPEEDUP_ADS_PER_DAY, o.speedupAds.count))
+            : 0,
+        },
         tutorial: {
           welcomed: !!(
             ((y = o.tutorial) == null ? void 0 : y.welcomed) ??
@@ -88571,6 +88875,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           ),
           hiredManager: !!((I = o.tutorial) != null && I.hiredManager),
           dismissed: !!((N = o.tutorial) != null && N.dismissed),
+          tour: catSanitizeTour(o.tutorial?.tour),
         },
         stats: {
           ...D.stats,
@@ -88697,8 +89002,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
   var Qe = We(() => [
       {
         chapterTag: A(
-          "CH\u01AF\u01A0NG 1 \xB7 TH\u1EE8 HAI XUI X\u1EBAO",
-          "CHAPTER 1 \xB7 A RAINY MONDAY",
+          "MỞ ĐẦU 1/4 \xB7 TH\u1EE8 HAI XUI X\u1EBAO",
+          "PROLOGUE 1/4 \xB7 A RAINY MONDAY",
         ),
         title: A(
           "M\u1EA5t Vi\u1EC7c Gi\u1EEFa Tr\u1EDDi M\u01B0a",
@@ -88714,8 +89019,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       },
       {
         chapterTag: A(
-          "CH\u01AF\u01A0NG 2 \xB7 L\xC1 TH\u01AF T\u1EEA QU\xCA",
-          "CHAPTER 2 \xB7 LETTER FROM HOME",
+          "MỞ ĐẦU 2/4 \xB7 L\xC1 TH\u01AF T\u1EEA QU\xCA",
+          "PROLOGUE 2/4 \xB7 LETTER FROM HOME",
         ),
         title: A("L\xE1 Th\u01B0 C\u1EE7a \xD4ng N\u1ED9i", "Grandpa's Letter"),
         story: A(
@@ -88728,8 +89033,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       },
       {
         chapterTag: A(
-          "CH\u01AF\u01A0NG 3 \xB7 V\u1EC0 QU\xCA",
-          "CHAPTER 3 \xB7 BACK TO TOWN",
+          "MỞ ĐẦU 3/4 \xB7 V\u1EC0 QU\xCA",
+          "PROLOGUE 3/4 \xB7 BACK TO TOWN",
         ),
         title: A("Ti\u1EC7m C\u0169 C\u1EE7a \xD4ng", "Grandpa's Old Shop"),
         story: A(
@@ -88742,8 +89047,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       },
       {
         chapterTag: A(
-          "CH\u01AF\u01A0NG 4 \xB7 KHAI TR\u01AF\u01A0NG",
-          "CHAPTER 4 \xB7 GRAND OPENING",
+          "MỞ ĐẦU 4/4 \xB7 KHAI TR\u01AF\u01A0NG",
+          "PROLOGUE 4/4 \xB7 GRAND OPENING",
         ),
         title: A("Ch\xE0o S\u1EBFp M\u1EDBi!", "Welcome, New Boss!"),
         story: A(
@@ -89243,8 +89548,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         ),
         howTo: [
           A(
-            "\u{1F449} Chuy\u1EC3n sang Khu 2 (\xD72.5) ho\u1EB7c Khu 3 (\xD76.0) khi \u0111\u1EE7 C\u1EA5p S\u1EBFp + Ti\u1EC1n.",
-            "\u{1F449} Unlock Area 2 (\xD72.5) or Area 3 (\xD76.0) once Boss Level & Cash are ready.",
+            `👉 Chuyển sang Khu 2 (${formatMultiplier(Ye[1].revenueMult)}) hoặc Khu 3 (${formatMultiplier(Ye[2].revenueMult)}) khi đủ Cấp Sếp + Tiền.`,
+            `👉 Unlock Area 2 (${formatMultiplier(Ye[1].revenueMult)}) or Area 3 (${formatMultiplier(Ye[2].revenueMult)}) once Boss Level & Cash are ready.`,
           ),
           A(
             '\u{1F449} \u0110\u1EE7 c\u1EA5p 3 ph\xF2ng + \u2605 Uy t\xEDn + Ti\u1EC1n th\xEC b\u1EA5m "M\u1EDE H\u1EA0NG" ti\u1EBFp theo!',
@@ -89307,8 +89612,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Automated Fulfillment Hub",
         ),
         story: A(
-          "H\xE0ng m\u1EDBi gi\xE1 tr\u1ECB \xD71.8 l\u1EA7n, m\u1EDF kh\xF3a xe n\xE2ng v\xE0 cho ph\xE9p x\xE2y Kho L\u1EA1nh!",
-          "New Fragile Cargo pays \xD71.8, unlocking forklifts and Cold Storage!",
+          `Hàng mới giá trị ${formatMultiplier(oe[2].skuMult)} lần, mở khóa xe nâng và cho phép xây Kho Lạnh!`,
+          `New Fragile Cargo pays ${formatMultiplier(oe[2].skuMult)}, unlocking forklifts and Cold Storage!`,
         ),
         howTo: [
           A(
@@ -89329,8 +89634,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Intercity Freight Network",
         ),
         story: A(
-          "H\xE0ng Chu\u1ED7i L\u1EA1nh gi\xE1 tr\u1ECB \xD73.2 c\xF9ng Trung Chuy\u1EC3n Nhanh +25% hi\u1EC7u su\u1EA5t xu\u1EA5t b\u1EBFn!",
-          "Cold-Chain cargo pays \xD73.2 with Cross-Docking (+25% speed)!",
+          `Hàng Chuỗi Lạnh giá trị ${formatMultiplier(oe[3].skuMult)} cùng Trung Chuyển Nhanh +25% hiệu suất xuất bến!`,
+          `Cold-Chain cargo pays ${formatMultiplier(oe[3].skuMult)} with Cross-Docking (+25% speed)!`,
         ),
         howTo: [
           A(
@@ -89348,8 +89653,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         chapterTag: A("L\xCAN H\u1EA0NG 4!", "HUB TIER 4 UNLOCKED!"),
         title: A("C\u1EA3ng Bi\u1EC3n H\xE0ng H\xF3a", "Container Seaport Hub"),
         story: A(
-          "L\xF4 H\xE0ng Xu\u1EA5t Kh\u1EA9u gi\xE1 tr\u1ECB \xD78 v\u1EDBi \u0111\u1ED9i xe \u0111\u1EA7u k\xE9o 3 chi\u1EBFc kh\u1ED5ng l\u1ED3!",
-          "Container freight pays \xD78.0 with massive heavy rigs!",
+          `Lô Hàng Xuất Khẩu giá trị ${formatMultiplier(oe[4].skuMult)} với đội xe đầu kéo 3 chiếc khổng lồ!`,
+          `Container freight pays ${formatMultiplier(oe[4].skuMult)} with massive heavy rigs!`,
         ),
         howTo: [
           A(
@@ -89370,8 +89675,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Global Air Cargo Empire",
         ),
         story: A(
-          "H\xE0ng Kh\xF4ng gi\xE1 tr\u1ECB \xD720 c\xF9ng M\xE1y Bay V\u1EADn T\u1EA3i bay tr\xEAn b\u1EA7u tr\u1EDDi!",
-          "Air Cargo pays \xD720.0 with heavy cargo planes soaring overhead!",
+          `Hàng Không giá trị ${formatMultiplier(oe[5].skuMult)} cùng Máy Bay Vận Tải bay trên bầu trời!`,
+          `Air Cargo pays ${formatMultiplier(oe[5].skuMult)} with heavy cargo planes soaring overhead!`,
         ),
         howTo: [
           A(
@@ -89388,21 +89693,21 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         id: "guide_area_1",
         chapterTag: A("M\u1EDE KHU 2!", "AREA 2 UNLOCKED!"),
         title: A(
-          "Ga T\xE0u Li\xEAn T\u1EC9nh (\xD72.5 Thu Nh\u1EADp)",
-          "Rail Station Hub (\xD72.5 Income)",
+          `Ga Tàu Liên Tỉnh (${formatMultiplier(Ye[1].revenueMult)} Thu Nhập)`,
+          `Rail Station Hub (${formatMultiplier(Ye[1].revenueMult)} Income)`,
         ),
         story: A(
-          "Kho h\xE0ng m\u1EDBi n\u1EB1m c\u1EA1nh \u0111\u01B0\u1EDDng ray t\xE0u h\u1ECFa, nh\xE2n \xD72.5 to\xE0n b\u1ED9 doanh thu!",
-          "Your hub relocated beside an express rail line, multiplying all revenue \xD72.5!",
+          `Kho hàng mới nằm cạnh đường ray tàu hỏa, nhân ${formatMultiplier(Ye[1].revenueMult)} toàn bộ doanh thu!`,
+          `Your hub relocated beside an express rail line, multiplying all revenue ${formatMultiplier(Ye[1].revenueMult)}!`,
         ),
         howTo: [
           A(
-            "\u{1F682} Thu nh\u1EADp to\xE0n d\xE2y chuy\u1EC1n t\u1EF1 \u0111\u1ED9ng t\u0103ng \xD72.5 l\u1EA7n.",
-            "\u{1F682} All revenue across every room is boosted \xD72.5.",
+            `🚂 Thu nhập toàn dây chuyền tự động tăng ${formatMultiplier(Ye[1].revenueMult)} lần.`,
+            `🚂 All revenue across every room is boosted ${formatMultiplier(Ye[1].revenueMult)}.`,
           ),
           A(
-            "\u{1F451} L\xEAn S\u1EBFp C\u1EA5p 12 \u0111\u1EC3 m\u1EDF ti\u1EBFp Khu 3 C\u1EA3ng Bi\u1EC3n (\xD76.0).",
-            "\u{1F451} Reach Boss Lv.12 to unlock Area 3 Seaport (\xD76.0).",
+            `👑 Lên Sếp Cấp ${Ye[2].minBossLevel} để mở tiếp Khu 3 Cảng Biển (${formatMultiplier(Ye[2].revenueMult)}).`,
+            `👑 Reach Boss Lv.${Ye[2].minBossLevel} to unlock Area 3 Seaport (${formatMultiplier(Ye[2].revenueMult)}).`,
           ),
         ],
       },
@@ -89410,12 +89715,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         id: "guide_area_2",
         chapterTag: A("M\u1EDE KHU 3!", "AREA 3 UNLOCKED!"),
         title: A(
-          "C\u1EA3ng Bi\u1EC3n Qu\u1ED1c T\u1EBF (\xD76.0 Thu Nh\u1EADp)",
-          "International Seaport (\xD76.0 Income)",
+          `Cảng Biển Quốc Tế (${formatMultiplier(Ye[2].revenueMult)} Thu Nhập)`,
+          `International Seaport (${formatMultiplier(Ye[2].revenueMult)} Income)`,
         ),
         story: A(
-          "C\u1EA3ng bi\u1EC3n l\u1EDBn gi\xFAp to\xE0n b\u1ED9 doanh thu kho nh\xE2n g\u1EA5p \xD76.0 l\u1EA7n!",
-          "Oceanfront container docks multiply your entire hub revenue \xD76.0!",
+          `Cảng biển lớn giúp toàn bộ doanh thu kho nhân gấp ${formatMultiplier(Ye[2].revenueMult)} lần!`,
+          `Oceanfront container docks multiply your entire hub revenue ${formatMultiplier(Ye[2].revenueMult)}!`,
         ),
         howTo: [
           A(
@@ -89651,6 +89956,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           this.load.textureManager.exists(v) ||
             this.load.image(v, `assets/halls/${v}.webp`);
         this.textureAliases = g;
+        if (new URLSearchParams(location.search).get("art") !== "classic")
+          for (let pose of ["idle", "carry"])
+            this.load.image(`shop-white-${pose}`, `assets/shop-crew/shop-white-${pose}.webp`);
         for (let v of [
           "boss-car",
           "air-cargo",
@@ -89670,6 +89978,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           this.load.image(v, `assets/blender/sprites/${v}.webp`);
       }
       create() {
+        for (let pose of ["idle", "carry"])
+          this.textureAliases[`cat-inbound-${pose}`] =
+            shopCrewTexture(this.textures, pose, this.textureAliases[`cat-inbound-${pose}`]);
         for (let [m, t] of Object.entries(this.textureAliases))
           !this.textures.exists(m) &&
             this.textures.exists(t) &&
@@ -89948,6 +90259,251 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
   var on = [5, 10];
   function Ni(o) {
     return o >= on[1] ? 3 : o >= on[0] ? 2 : 1;
+  }
+  // ---- Guided tours: chapters 2-4 of the main guide and one tour per newly opened room ----
+  // A step: tag / where / why (text, or (scene, tour) => text); modal: where it lives ("none" by default);
+  // back: {modal: step} to return to when that modal is open instead; box (screen) / world (world box)
+  // to spotlight; cta: button text, ctaTo: step it jumps to; done(scene, tour): advance on its own;
+  // enter(scene, tour): runs when the step starts; go: hall to show on entry; hall: hall the step
+  // needs (otherwise the coach offers to go back); edit: waits while the layout editor is open;
+  // coach: y of the coach box.
+  var catFacilityRooms = ["cat_lounge", "fleet_garage", "cold_chain", "customs_hq", "airport", "drone_hub"];
+  function catRoomName(r) {
+    return Fe[r] || ne[r]?.shortName || A("Trạm Điện", "Power Plant");
+  }
+  // Sum of the bought item levels of a room: grows when the player buys or upgrades an item there.
+  function catRoomLevels(s, r) {
+    const slots = s.state.roomSlots || {};
+    let n = 0;
+    for (const id of Object.keys(se)) if (se[id].room === r) n += slots[id] || 0;
+    return n;
+  }
+  function catTourRoom(id) {
+    return id === "basics" ? "inbound" : id.startsWith("room_") ? id.slice(5) : null;
+  }
+  // The arrange-room button is HTML over the canvas: measure it in game pixels.
+  function catDomBox(s, el) {
+    const c = s.game.canvas?.getBoundingClientRect?.(), b = el?.getBoundingClientRect?.();
+    if (!c || !b || !b.width || el.hidden) return null;
+    const k = Ot / c.width;
+    return { x: (b.left - c.left) * k, y: (b.top - c.top) * k, w: b.width * k, h: b.height * k };
+  }
+  function catStageTag(v) {
+    const p = yt.wallTags[v];
+    return { wx: p.x + 16 * Se, wy: p.y, w: 156 * Se, h: 28 * Se };
+  }
+  function catFacilityTag(v) {
+    const p = yt.facilityWallTags[v];
+    return { wx: p.x, wy: p.y, w: 156 * Se, h: 36 * Se };
+  }
+  function catPowerTag(s) {
+    const g = s.powerWallGroup;
+    return g ? { wx: g.x, wy: g.y, w: 150 * g.scaleX, h: 36 * g.scaleY } : null;
+  }
+  // The coach waits for the editor that a first purchase opens, then for it to close.
+  function catEditStep(room) {
+    return {
+      edit: !0,
+      done: (s) =>
+        !s.roomGrid?.editing && (s.tourSawEdit || !s.roomGrid?.wanted),
+      hall: room,
+    };
+  }
+  function catUnlockCelebration(r) {
+    const f = ne[r], g = fa[`guide_fac_${r}`];
+    return {
+      title: A(`Mở kh\xF3a ${f.name}!`, `${f.name} unlocked!`),
+      subtitle: A(`Ph\xF2ng mới \xB7 ${f.catName} gia nhập đội`, `New room \xB7 ${f.catName} joins the crew`),
+      body:
+        (g ? g.story + "\n" : "") +
+        A("C\xF9ng M\xE8o Trợ L\xFD xem ph\xF2ng mới c\xF3 g\xEC nh\xE9!", "Let the assistant show you around the new room!"),
+    };
+  }
+  function catRoomTourSteps(r) {
+    const name = catRoomName(r), f = ne[r], tag = (n) => A(`PH\xD2NG MỚI \xB7 ${n}/5`, `NEW ROOM \xB7 ${n}/5`);
+    const FAC = { modal: "facility", back: { none: 1 }, coach: 760 };
+    const special = {
+      cat_lounge: {
+        where: A("Bấm Pha C\xE0 Ph\xEA", "Tap Brew Coffee"),
+        why: A("+40% tốc độ to\xE0n kho trong 15 gi\xE2y. Pha xong chờ hồi rồi pha tiếp.", "+40% speed for the whole building for 15s. Brew again after the cooldown."),
+        box: () => ({ x: 54, y: 640, w: 432, h: 42 }), point: !0,
+        enter: (s, t) => { t.mark = s.state.stats.coffeeBoostsUsed ?? 0; },
+        done: (s, t) => (s.state.stats.coffeeBoostsUsed ?? 0) > (t.mark ?? 0),
+      },
+      customs_hq: {
+        where: A("Bấm Thu Th\xF4ng Quan", "Tap Collect Customs"),
+        why: A("Nhận ★ Uy t\xEDn v\xE0 tiền. N\xFAt s\xE1ng lại sau mỗi lượt hồi.", "Earn ★ Reputation and cash. The button lights up again after its cooldown."),
+        box: () => ({ x: 54, y: 640, w: 432, h: 42 }), point: !0,
+        enter: (s, t) => { t.mark = s.state.stats.customsCleared ?? 0; },
+        done: (s, t) => (s.state.stats.customsCleared ?? 0) > (t.mark ?? 0),
+      },
+      fleet_garage: {
+        where: A("Xe tải chạy nhanh hơn", "Faster trucks"),
+        why: A("Mỗi cấp giảm 4% thời gian chuyến. Cấp 3, 6, 10: mỗi xe chở th\xEAm 1 kiện.", "Each level cuts trip time by 4%. Lv.3, 6 and 10: every truck carries one more parcel."),
+      },
+      cold_chain: {
+        where: A("H\xE0ng qu\xFD đ\xE1ng gi\xE1 hơn", "Premium parcels pay more"),
+        why: A("+15% gi\xE1 trị mỗi kiện v\xE0 +3% thưởng Đầy xe mỗi cấp. Mẹo: đợi xe đầy rồi Xuất.", "+15% parcel value and +3% Full-Load bonus per level. Tip: dispatch full trucks."),
+      },
+      airport: {
+        where: A("M\xE1y bay chở h\xE0ng tự bay", "Cargo planes fly on their own"),
+        why: A("+12% doanh thu to\xE0n kho v\xE0 -2% thời gian chuyến mỗi cấp.", "+12% revenue for the whole building and -2% trip time per level."),
+      },
+      drone_hub: {
+        where: A("T\xE0u bay giao h\xE0ng 24/7", "Drones deliver around the clock"),
+        why: A("+20% doanh thu mỗi cấp, kh\xE1ch đặc biệt quay lại nhanh hơn 30%.", "+20% revenue per level and special customers return 30% sooner."),
+      },
+    }[r] || {};
+    return [
+      {
+        tag: A(`PH\xD2NG MỚI \xB7 ${name.toUpperCase()}`, `NEW ROOM \xB7 ${name.toUpperCase()}`),
+        where: A(`Ch\xE0o mừng tới ${f.name}!`, `Welcome to the ${f.name}!`),
+        why: A("M\xECnh sẽ chỉ bạn c\xE1ch d\xF9ng ph\xF2ng n\xE0y trong 5 bước.", "Five quick steps to get this room working for you."),
+        cta: A("Bắt đầu ▶", "Start ▶"),
+        go: r, hall: r,
+      },
+      {
+        tag: tag(1),
+        where: A(`Chạm biển t\xEAn ${name} tr\xEAn tường`, `Tap the ${name} sign on the wall`),
+        why: A("Bảng ph\xF2ng c\xF3 t\xE1c dụng, vật phẩm v\xE0 n\xFAt n\xE2ng cấp.", "The room panel shows its effect, items and upgrade."),
+        world: () => catFacilityTag(r),
+        done: (s) => s.activeModal === "facility" && s.inspectedFacility === r,
+        hall: r,
+      },
+      {
+        ...FAC, tag: tag(2),
+        where: A("Ph\xF2ng n\xE0y gi\xFAp g\xEC cho kho?", "What does this room do?"),
+        why: () => f.roleSummary,
+        box: () => ({ x: 52, y: 232, w: 436, h: 160 }),
+        cta: A("Tiếp ▶", "Next ▶"),
+      },
+      {
+        ...FAC, tag: tag(3),
+        where: A("N\xE2ng cấp để ph\xF2ng rộng ra", "Upgrade to grow the room"),
+        why: A("Cấp 5 v\xE0 Cấp 10 đổi diện mạo: lưới 12\xD712 rồi 15\xD715 \xF4, mở th\xEAm vật phẩm.", "Lv.5 and Lv.10 remodel it: a 12\xD712, then 15\xD715 grid and new items."),
+        box: () => ({ x: 54, y: 590, w: 432, h: 46 }),
+        cta: A("Tiếp ▶", "Next ▶"),
+      },
+      {
+        ...FAC, tag: tag(4),
+        where: special.where, why: special.why, box: special.box, point: special.point, enter: special.enter, done: special.done,
+        cta: A("Tiếp ▶", "Next ▶"),
+        coach: special.box ? 760 : 336,
+      },
+      {
+        ...FAC, tag: tag(5),
+        where: A("Mua vật phẩm đầu ti\xEAn", "Buy the first item"),
+        why: A("Bấm Mua ở một dòng. Đồ mới tự vào chỗ trống; mở Bố trí nếu muốn dời.", "Tap Buy on a row. New items take a free spot; open Arrange to move them."),
+        box: () => ({ x: 52, y: 394, w: 436, h: 186 }), point: !0,
+        cta: A("Để sau", "Later"), ctaTo: 7,
+        done: (s, t) => catRoomLevels(s, r) > (t.base ?? 0),
+      },
+      catEditStep(r),
+      {
+        tag: A("HO\xC0N TẤT", "ALL DONE"),
+        where: A(`${name} đ\xE3 sẵn s\xE0ng!`, `The ${name} is ready!`),
+        why: A("Xem lại hướng dẫn n\xE0y trong Cẩm nang (n\xFAt ? ở g\xF3c tr\xEAn).", "Replay this tour from the Handbook (the ? button at the top)."),
+        cta: A("Tuyệt!", "Great!"),
+      },
+    ];
+  }
+  function catBasicsSteps() {
+    const c2 = (n) => A(`CHƯƠNG 2 \xB7 TRANG BỊ \xB7 ${n}/5`, `CHAPTER 2 \xB7 EQUIP \xB7 ${n}/5`),
+      c4 = (n) => A(`CHƯƠNG 4 \xB7 ĐIỀU KHIỂN \xB7 ${n}/7`, `CHAPTER 4 \xB7 CONTROLS \xB7 ${n}/7`),
+      next = A("Tiếp ▶", "Next ▶"),
+      hud = (n, box, where, why, coach = 560) => ({ tag: c4(n), where, why, box: () => box, cta: next, coach, hall: "inbound" });
+    return [
+      {
+        tag: A("CHƯƠNG 2 \xB7 TRANG BỊ PH\xD2NG", "CHAPTER 2 \xB7 EQUIP YOUR ROOMS"),
+        where: A("Mỗi ph\xF2ng đều trang bị được", "Every room can be equipped"),
+        why: A("Vật phẩm tăng tốc độ v\xE0 thu nhập. C\xF9ng mua m\xF3n đầu cho Cửa H\xE0ng nh\xE9!", "Items add speed and income. Let's buy the Shop's first one!"),
+        cta: A("Bắt đầu ▶", "Start ▶"),
+        go: "inbound", hall: "inbound",
+      },
+      {
+        tag: c2(1),
+        where: A("Chạm biển t\xEAn Cửa H\xE0ng", "Tap the Shop sign"),
+        why: A("Th\xF4ng tin ph\xF2ng: nh\xE2n vi\xEAn, vật phẩm v\xE0 diện mạo.", "Room details: crew, items and looks."),
+        world: () => catStageTag("inbound"),
+        done: (s) => s.activeModal === "station" && s.inspectedStage === "inbound",
+        hall: "inbound",
+      },
+      {
+        tag: c2(2), modal: "station", back: { none: 1 },
+        where: A("Chạm một vật phẩm trong Nội thất", "Tap an item under Furniture"),
+        why: A("Thẻ vật phẩm cho biết t\xE1c dụng, gi\xE1 v\xE0 ba cấp diện mạo.", "The item card shows its effect, price and three looks."),
+        box: () => ({ x: 44, y: 466, w: 452, h: 180 }),
+        done: (s) => s.activeModal === "itemCard",
+      },
+      {
+        tag: c2(3), modal: "itemCard", back: { none: 1, station: 2 }, coach: 796,
+        where: (sc) =>
+          (sc.state.roomSlots?.[sc.itemCardSlot] ?? 0) > 0
+            ? A("Món này đã có rồi", "You already own this one")
+            : A("Bấm Mua", "Tap Buy"),
+        why: (sc) =>
+          (sc.state.roomSlots?.[sc.itemCardSlot] ?? 0) > 0
+            ? A("Đóng thẻ (×) để chọn món khác, hoặc bấm Để sau.", "Close the card (×) to pick another item, or tap Later.")
+            : A("Đồ mới tự vào chỗ trống trong phòng. Chưa đủ tiền thì để sau.", "New items take a free spot in the room. Short on cash? Do it later."),
+        box: () => ({ x: 110, y: 714, w: 320, h: 56 }), point: !0,
+        cta: A("Để sau", "Later"), ctaTo: 5,
+        done: (s, t) => catRoomLevels(s, "inbound") > (t.base ?? 0),
+      },
+      catEditStep("inbound"),
+      {
+        tag: c2(4),
+        where: A("N\xFAt Bố tr\xED: sắp xếp lại ph\xF2ng", "Arrange: rearrange the room"),
+        why: A("K\xE9o thả, xoay đồ, xem lối đi của kh\xE1ch. Bấm Đặt để lưu.", "Drag, rotate and check customer paths. Tap Place to save."),
+        box: (s) => catDomBox(s, document.getElementById("cat-layout-open")),
+        cta: next, coach: 560, hall: "inbound",
+      },
+      {
+        tag: c2(5),
+        where: A("N\xE2ng cấp để ph\xF2ng rộng ra", "Upgrade to grow the room"),
+        why: A("Cửa H\xE0ng Lv 10: lưới 12\xD712, 3 quầy. Lv 30: 15\xD715, 5 quầy v\xE0 th\xEAm vật phẩm.", "Shop Lv.10: 12\xD712 grid, 3 counters. Lv.30: 15\xD715, 5 counters and more items."),
+        world: () => catStageTag("inbound"),
+        cta: next, coach: 98, hall: "inbound",
+      },
+      {
+        tag: A("CHƯƠNG 3 \xB7 TRẠM ĐIỆN \xB7 1/2", "CHAPTER 3 \xB7 POWER \xB7 1/2"),
+        where: A("Chạm biển Trạm Điện", "Tap the Power Plant sign"),
+        why: A("Trạm Điện cấp điện cho cả kho. Thiếu điện, m\xE8o l\xE0m chậm lại.", "The plant powers the whole building. Without enough power, cats slow down."),
+        world: (s) => catPowerTag(s),
+        done: (s) => s.activeModal === "power",
+        go: "power_plant", hall: "power_plant",
+      },
+      {
+        tag: A("CHƯƠNG 3 \xB7 TRẠM ĐIỆN \xB7 2/2", "CHAPTER 3 \xB7 POWER \xB7 2/2"),
+        modal: "power", back: { none: 7 },
+        where: A("Giữ điện lu\xF4n đủ", "Keep the power up"),
+        why: A("N\xE2ng Trạm Điện khi thanh điện gần đầy. Vật phẩm ở đ\xE2y giữ m\xE8o vui vẻ.", "Upgrade the plant when the bar is nearly full. Its items keep the cats happy."),
+        box: () => ({ x: 44, y: 730, w: 452, h: 56 }),
+        cta: next, coach: 98,
+      },
+      { ...hud(1, { x: 36, y: 810, w: 490, h: 40 }, A("Nhiệm vụ ở đ\xE2y", "Quests live here"), A("L\xE0m xong th\xEC bấm NHẬN để lấy thưởng.", "Finish one, then tap CLAIM for the reward."), 600), go: "inbound" },
+      hud(2, { x: 12, y: 858, w: 96, h: 84 }, A("N\xE2ng Cấp: tăng cấp mọi ph\xF2ng", "Upgrades: level up every room"), A("D\xE2y chuyền ch\xEDnh, khu chuy\xEAn biệt v\xE0 thu\xEA m\xE8o tự động đều ở đ\xE2y.", "Core chain, special rooms and auto cats are all here."), 600),
+      hud(3, { x: 116, y: 858, w: 304, h: 84 }, A("Hợp Đồng \xB7 Bản Đồ \xB7 C\xF4ng Nghệ", "Contracts \xB7 Map \xB7 Tech"), A("Mở dần theo cấp. Lần đầu v\xE0o, game sẽ giải th\xEDch t\xEDnh năng đ\xF3.", "They open as you level up, each with its own intro."), 600),
+      hud(4, { x: 12, y: 135, w: 54, h: 50 }, A("Thẻ M\xE8o: sưu tầm m\xE8o giỏi", "Cat Cards: collect star cats"), A("Mở rương nhận thẻ, n\xE2ng thẻ để tăng chỉ số.", "Open chests for cards, upgrade cards for bonuses.")),
+      hud(5, { x: 12, y: 193, w: 54, h: 50 }, A("Sổ tay: theo d\xF5i kho", "Notebook: track the depot"), A("Nhiệm vụ, đơn h\xE0ng v\xE0 tốc độ từng ph\xF2ng ở một chỗ.", "Quests, orders and every room's rate in one place.")),
+      hud(6, { x: 476, y: 111, w: 50, h: 48 }, A("Rương qu\xE0", "Chests"), A("Mở rương để nhận thẻ m\xE8o v\xE0 nguy\xEAn liệu x\xE2y dựng.", "Open chests for cat cards and building materials.")),
+      hud(7, { x: 446, y: 49, w: 38, h: 34 }, A("Cẩm nang", "Handbook"), A("Xem lại mọi hướng dẫn, kể cả hướng dẫn từng ph\xF2ng.", "Replay every guide, including each room's tour.")),
+      {
+        tag: A("HO\xC0N TẤT HƯỚNG DẪN", "GUIDE COMPLETE"),
+        where: A("Bạn đ\xE3 sẵn s\xE0ng l\xE0m \xD4ng Tr\xF9m!", "You're ready to run the depot!"),
+        why: A("Mỗi ph\xF2ng mới mở kh\xF3a sẽ c\xF3 hướng dẫn ri\xEAng. Ch\xFAc kinh doanh ph\xE1t đạt!", "Every new room comes with its own tour. Good luck!"),
+        cta: A("Chơi th\xF4i!", "Let's play!"),
+      },
+    ];
+  }
+  function catTourSteps(id) {
+    if (id === "basics") return catBasicsSteps();
+    const r = catTourRoom(id);
+    return r && catFacilityRooms.includes(r) ? catRoomTourSteps(r) : [];
+  }
+  function catSanitizeTour(t) {
+    return t && typeof t.id == "string" && Number.isInteger(t.i) && t.i >= 0 && t.i < 60
+      ? { id: t.id, i: t.i, base: Number(t.base) || 0 }
+      : null;
   }
   var ya = 700,
     rs = 744,
@@ -91707,7 +92263,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       resetRoom(m, t) {
         let l = this.open[m];
         if (m === "cat_lounge") {
-          let i = Ea[this.tier.cat_lounge];
+          let i = this.cafeSpots();
           (this.barista.root.setVisible(l),
             this.place(this.barista, m, i.bar.x, i.bar.y),
             (this.barista.pose = "work"),
@@ -91724,7 +92280,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           return;
         }
         if (m === "fleet_garage") {
-          let i = Oo[this.tier.fleet_garage],
+          let i = this.scene.roomGrid?.artPoint?.("fleet_garage", Oo[this.tier.fleet_garage]) || Oo[this.tier.fleet_garage],
             n = St("fleet_garage", i.x, i.y);
           ((this.garageCarY = n.y),
             this.garageCar
@@ -91745,8 +92301,16 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               this.showIcon(i, s.icon));
           }));
       }
+      // Café spots of the current tier, moved with the smaller tier-1 hall art.
+      cafeSpots() {
+        let t = Ea[this.tier.cat_lounge],
+          g = this.scene.roomGrid,
+          f = (p) => (g?.artPoint ? g.artPoint("cat_lounge", p) : p);
+        return { bar: f(t.bar), door: f(t.door), seats: t.seats.map(f) };
+      }
       stopsFor(m, t) {
-        return kn[m].stops[this.tier[m] - 1];
+        const stops = kn[m].stops[this.tier[m] - 1];
+        return this.scene.roomGrid?.stops(m, stops) || stops;
       }
       showIcon(m, t) {
         (m.icon.setText(t).setVisible(!0).setScale(0.2),
@@ -91836,7 +92400,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         m.y = this.garageCarY - (l ? Math.abs(Math.sin(t.clock * 9)) * 1.6 : 0);
       }
       tickCafe(m) {
-        let t = Ea[this.tier.cat_lounge],
+        let t = this.cafeSpots(),
           l = Math.min(t.seats.length, this.guests.length);
         for (let h = 0; h < this.guests.length; h++) {
           let i = this.guests[h];
@@ -92048,6 +92612,26 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       pwr_gen: Jt("power_plant", 285, 495, 0.52),
       pwr_battery: Jt("power_plant", 525, 505, 0.52),
       pwr_panel: Jt("power_plant", 415, 345, 0.5),
+      // Room items that open with the room tier (positions follow their default grid cell).
+      in_display: Jt("inbound", 343, 377, 0.5),
+      in_kiosk: Jt("inbound", 380, 310, 0.5),
+      sort_belt: Jt("sorting", 325, 432, 0.5),
+      sort_robot: Jt("sorting", 380, 310, 0.5),
+      disp_label: Jt("dispatch", 454, 533, 0.5),
+      disp_bike: Jt("dispatch", 325, 544, 0.5),
+      pwr_solar: Jt("power_plant", 362, 432, 0.5),
+      pwr_coil: Jt("power_plant", 380, 354, 0.5),
+      lounge_game: Jt("cat_lounge", 343, 421, 0.5),
+      lounge_tank: Jt("cat_lounge", 380, 443, 0.5),
+      garage_wash: Jt("fleet_garage", 435, 432, 0.5),
+      garage_bot: Jt("fleet_garage", 380, 354, 0.5),
+      cold_ice: Jt("cold_chain", 380, 399, 0.5),
+      cold_chiller: Jt("cold_chain", 380, 354, 0.5),
+      cust_xray: Jt("customs_hq", 325, 455, 0.5),
+      cust_forklift: Jt("customs_hq", 270, 466, 0.5),
+      drone_charger: Jt("drone_hub", 306, 399, 0.5),
+      drone_launcher: Jt("drone_hub", 435, 432, 0.5),
+
     },
     Nn = { inbound: 4891615, sorting: 16098851, dispatch: 3061874 },
     In = {
@@ -92067,6 +92651,23 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     ],
     Wc = 16764735,
     $c = 3878703;
+  // Keep moving carriers, vehicle bays and their FX on reserved floor lanes.
+  if (window.CatRoomGrid) {
+    const floor = (room, x, y) => {
+      const p = window.CatRoomGrid.project(x, y);
+      return St(room, p.x, p.y);
+    };
+    Bn = Bn.map(() => [floor("inbound", 1.45, 1), floor("inbound", 7, 1)]);
+    Gc = Gc.map(() => floor("inbound", 7, 1));
+    On = [floor("sorting", 1.6, 2), floor("sorting", 7.5, 2)];
+    Ge = Ge.map((_, i) => floor("dispatch", 2.7 + 1.28 * i, 2.5));
+    us = us.map((_, i) => floor("dispatch", 2.2 + i * .77, 4.75));
+    Ba = yt.bufferOutPile = floor("dispatch", 2, 5.8);
+    yt.bufferInPile = floor("inbound", 7.6, 4);
+    zc = zc.map(() => floor("inbound", 1, 7));
+    Yc = Yc.map(() => floor("dispatch", 5.5, .7));
+    Xc = [null, null, null];
+  }
   function qc(o, m) {
     (o.clear(),
       o.fillStyle(9071178, 1),
@@ -92197,6 +92798,10 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     },
     Un = ["rollers", "belt", "smartbelt", "sorter"],
     ue = { x: -0.86, y: 0.5 };
+  function shopCrewTexture(textures, pose, fallback) {
+    const key = `shop-white-${pose}`;
+    return textures.exists(key) ? key : fallback;
+  }
   function Hn(o, m, t) {
     let l = o.length - 1,
       p = Math.max(0, Math.min(0.9999, m)) * l,
@@ -92255,9 +92860,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           let a = s === "inbound" ? Ti[0][r] : h[s][r],
             u = s === "inbound" ? _a[0] : s === "sorting" ? Vc : { x: 0, y: 0 },
             d = l.add
-              .image(a.x + u.x, a.y + u.y, p(Jc[s][r]))
+              .image(a.x + u.x, a.y + u.y, p(s === "inbound"
+                ? shopCrewTexture(l.textures, "idle", Jc[s][r])
+                : Jc[s][r]))
               .setOrigin(0.5, 0.9)
-              .setScale(0.42),
+              // Match staff cat size to the 2D customer cats for visual harmony.
+              .setScale(0.48),
             f = l.add
               .image(
                 a.x,
@@ -92316,9 +92924,10 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               .setOrigin(0.5, 0.85)
               .setScale(0.36),
             u = l.add
-              .image(0, 0, "cat-carry")
+              .image(0, 0, s === "inbound"
+                ? shopCrewTexture(l.textures, "carry", "cat-carry") : "cat-carry")
               .setOrigin(0.5, 0.9)
-              .setScale(0.38),
+              .setScale(0.45),
             d = [];
           for (let c = 0; c < 3; c++)
             d.push(l.add.image(0, 0, Hi[(r * 3 + c) % 8]).setScale(0.42));
@@ -92359,7 +92968,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           a = l.add
             .image(r.x, r.y, "cat-carry")
             .setOrigin(0.5, 0.9)
-            .setScale(0.42),
+            .setScale(0.48),
           u = l.add.image(r.x, r.y, Hi[s % 8]).setScale(0.4);
         (this.layers.dispatch.add([a, u]),
           u.setVisible(!1),
@@ -92454,6 +93063,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       return { x: t.img.x, y: t.img.y - 50 };
     }
     queueSpot(m, t, l) {
+      if (this.scene.roomGrid) return this.scene.roomGrid.queueSpot(m, t, l);
       let p = Math.max(1, t),
         h = this.tier.inbound - 1,
         i = Ti[h][m % p],
@@ -92499,8 +93109,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           (h.cat.setVisible(n), h.box.setVisible(n));
         }));
       for (let h of this.ghosts) {
+        // Hiring lives in the room panel; the floor shows no faded "+" silhouettes.
         let i = this.staff[h.key],
-          n = i < js;
+          n = !1;
         if (
           (h.img.setVisible(n),
           h.label.setVisible(n),
@@ -92563,7 +93174,10 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             n && this.scene.textures.exists(n) && u.vehicle.setTexture(n),
             u.vehicle.setScale(c ? 0.3 : i === "jack" ? 0.4 : 0.36),
             u.cat.setVisible(!c),
-            u.cat.setTexture(i === "carry" ? "cat-carry" : "cat-scan"),
+            u.cat.setTexture(h === "inbound"
+              ? shopCrewTexture(this.scene.textures, i === "carry" ? "carry" : "idle",
+                i === "carry" ? "cat-carry" : "cat-scan")
+              : i === "carry" ? "cat-carry" : "cat-scan"),
             (u.nBoxes = i === "carry" ? 0 : c ? 1 : i === "dolly" ? 2 : 3));
         });
         let s = this.extras[h];
@@ -92589,14 +93203,15 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         let i = se[h.id],
           n = ((t = m.roomSlots) == null ? void 0 : t[h.id]) ?? 0,
           e =
-            i.room === "inbound" ||
-            i.room === "sorting" ||
-            i.room === "dispatch" ||
-            i.room === "power_plant" ||
-            !!(
-              (p = (l = m.facilities) == null ? void 0 : l[i.room]) != null &&
-              p.unlocked
-            ),
+            (n > 0 || catRoomTierOf(m, i.room) >= (i.unlockTier ?? 1)) &&
+            (i.room === "inbound" ||
+              i.room === "sorting" ||
+              i.room === "dispatch" ||
+              i.room === "power_plant" ||
+              !!(
+                (p = (l = m.facilities) == null ? void 0 : l[i.room]) != null &&
+                p.unlocked
+              )),
           s = `item-${h.id}-${Math.max(1, n)}`,
           r = Fn[h.id];
         if (r.byTier) {
@@ -92617,13 +93232,13 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           h.img.texture.key !== s &&
           h.img.setTexture(s),
           (h.lv = n),
-          h.img.setVisible(e && this.scene.textures.exists(s)),
-          n > 0
-            ? h.img.clearTint().setAlpha(1)
-            : h.img.setTint(13228270).setAlpha(0.55),
-          h.plus.setVisible(e && n === 0),
-          h.hit.input && (h.hit.input.enabled = e));
+          // Only bought items stand in the room (no faded preview); they are bought from the room panel.
+          h.img.setVisible(e && n > 0 && this.scene.textures.exists(s)),
+          h.img.clearTint().setAlpha(1),
+          h.plus.setVisible(!1),
+          h.hit.input && (h.hit.input.enabled = e && n > 0));
       }
+      this.scene.roomGrid?.apply();
     }
     update(m, t, l, p, h, i) {
       this.time += m;
@@ -92776,14 +93391,17 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             ((r.t -= t * s * 1.25),
               r.t <= 0 && ((r.t = 0), (r.phase = "idle")));
         }
-        Hn(i, r.t, this.tmp);
+        // Park along the reserved belt, not on top of each other or on a shelf.
+        const stagger = this.scene.roomGrid ? 0.05 + 0.24 * (r.lane / 28 + 1) : 0;
+        Hn(i, stagger + (1 - stagger) * r.t, this.tmp);
+        const lane = this.scene.roomGrid ? r.lane * 0.4 : r.lane;
         let u =
           r.phase === "carry" || r.phase === "back"
             ? Math.abs(Math.sin(this.time * 9 + r.t * 20)) * 3
             : 0;
         r.root.setPosition(
-          this.tmp.x + ue.x * r.lane,
-          this.tmp.y + ue.y * r.lane,
+          this.tmp.x + ue.x * lane,
+          this.tmp.y + ue.y * lane,
         );
         let d = r.phase === "back" ? 1 : -1;
         ((r.vehicle.scaleX = Math.abs(r.vehicle.scaleY) * d),
@@ -92806,8 +93424,10 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               : 0;
         h === "carry"
           ? (r.cat.setPosition(0, -u + g * 4),
-            r.cat.setTexture(c ? "cat-carry" : "cat-scan"),
-            (r.cat.scaleY = 0.38 * (1 - g * 0.08)))
+            r.cat.setTexture(m === "inbound"
+              ? shopCrewTexture(this.scene.textures, c ? "carry" : "idle", c ? "cat-carry" : "cat-scan")
+              : c ? "cat-carry" : "cat-scan"),
+            (r.cat.scaleY = 0.45 * (1 - g * 0.08)))
           : (r.vehicle.setPosition(0, -u * 0.3),
             r.cat.setPosition(-d * -26, -u - 8 + g * 3));
         let v = r.phase === "pick" || r.phase === "carry" || r.phase === "drop",
@@ -93013,7 +93633,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       let l = this.time,
         p = m.img,
         h = m.lv,
-        i = p.y - p.displayHeight * 0.85,
+        i = p.y - p.displayHeight * (this.scene.roomGrid ? 0.42 : 0.85),
         n = p.x,
         e = me.indexOf(m.id) * 0.7,
         s = se[m.id].anim;
@@ -93061,7 +93681,11 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           }
           break;
         case "lift":
-          p.y = m.baseY - (Math.sin(l * 1.3 + e) + 1) * 3 * h;
+          if (this.scene.roomGrid) {
+            // The base of a Blender lift must stay in contact with its shadow.
+            t.fillStyle(0xffce66, 0.55 + Math.sin(l * 3 + e) * 0.3);
+            t.fillCircle(n, i + 15, 3);
+          } else p.y = m.baseY - (Math.sin(l * 1.3 + e) + 1) * 3 * h;
           break;
         case "glow": {
           let r = 0.25 + 0.2 * Math.sin(l * 3 + e);
@@ -93266,8 +93890,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         `Next +1: ${i} customers \xB7 ${n} service`,
       ),
       r = A(
-        "\u0110\u1EC3 h\u1ED3i +1, \u0111\xF3n \u0111\u1EE7 kh\xE1ch t\u1EA1i C\u1EEDa H\xE0ng v\xE0 t\xEDch \u0111\u1EE7 5 ph\xFAt gi\u1EEFa c\xE1c l\u1EA7n ph\u1EE5c v\u1EE5 k\u1ECBp. Ph\u1EE5c v\u1EE5 tr\u1EC5, kh\xE1ch b\u1ECF \u0111i ho\u1EB7c ng\u1EAFt qu\xE1 30 gi\xE2y ch\u01A1i s\u1EBD b\u1EAFt \u0111\u1EA7u l\u1EA1i. \u0110\u1ED3ng h\u1ED3 kh\xE1ch t\u1EA1m d\u1EEBng khi \u0111\u1ECDc.",
-        "For +1, meet the Shop customer target and bank five minutes between prompt handovers. A late handover, a walkout, or over 30 seconds of play between handovers resets the run. Customer timers pause while you read.",
+        `Để hồi +1, đón đủ khách tại Cửa Hàng và tích đủ ${Rs} giây phục vụ kịp. Phục vụ trễ, khách bỏ đi hoặc nghỉ quá ${Wa} giây chơi sẽ tính lại. Đồng hồ khách tạm dừng khi đọc.`,
+        `For +1, meet the Shop customer target and bank ${Rs} seconds between prompt handovers. A late handover, a walkout, or over ${Wa} seconds of play between handovers resets the run. Customer timers pause while you read.`,
       ),
       a = A(
         "\u0110\xE3 \u0111\u1EA1t s\u1EE9c h\xFAt t\u1ED1i \u0111a hi\u1EC7n t\u1EA1i.",
@@ -93285,8 +93909,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               `${d === 1 ? "A customer left" : d + " customers left"} after waiting too long; attraction did not fall any further.`,
             )
           : A(
-              `${d} kh\xE1ch b\u1ECF \u0111i v\xEC ch\u1EDD l\xE2u. S\u1EE9c h\xFAt \u2212${o.noticeLoss}; c\u01B0\u1EDBc m\u1ED7i ki\u1EC7n gi\u1EA3m.`,
-              `${d === 1 ? "A customer left" : d + " customers left"} after waiting too long. Attraction \u2212${o.noticeLoss}; each parcel earns less.`,
+              `${d} kh\xE1ch b\u1ECF \u0111i v\xEC ch\u1EDD l\xE2u. ${appealLossText(o, o.noticeLoss)}.`,
+              `${d === 1 ? "A customer left" : d + " customers left"} after waiting too long. ${appealLossText(o, o.noticeLoss)}.`,
             );
     return {
       fare: p,
@@ -93340,8 +93964,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Caf\xE9",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! Qu\xE1n gi\u1EDD c\xF3 gh\u1EBF n\u1EC7m \xEAm, qu\u1EA7y \u0111\xE1 hoa c\u01B0\u01A1ng v\u1EDBi m\xE1y pha c\xE0 ph\xEA s\xE1ng b\xF3ng, t\u1EE7 b\xE1nh ng\u1ECDt, b\u1EC3 c\xE1 v\xE0 c\u1EA3 c\xE2y leo cho m\xE8o. \u0110\xE2y l\xE0 qu\xE1n c\xE0 ph\xEA \u0111\u1EB9p nh\u1EA5t th\xE0nh ph\u1ED1!",
-            "Amazing! The caf\xE9 now boasts velvet sofas, a marble counter with a gleaming espresso machine, pastry display, aquarium, and cat trees. The finest caf\xE9 in town!",
+            "Tuy\u1EC7t v\u1EDDi! Qu\xE1n gi\u1EDD l\xE0 s\u1EA3nh ngh\u1EC9 cao c\u1EA5p: s\xE0n g\u1ED7 \xF3c ch\xF3, gh\u1EBF n\u1EC7m \xEAm, qu\u1EA7y pha ch\u1EBF vi\u1EC1n neon, \u0111\xE8n c\u1EA7u l\u01A1 l\u1EEDng, th\u1EF1c \u0111\u01A1n tr\xEAn m\xE0n h\xECnh, gi\u1EBFng tr\u1EDDi v\xE0 v\xE1ch k\xEDnh nh\xECn ra v\u01B0\u1EDDn hi\xEAn. \u0110\xE2y l\xE0 qu\xE1n c\xE0 ph\xEA \u0111\u1EB9p nh\u1EA5t th\xE0nh ph\u1ED1!",
+            "Amazing! A premium lounge: walnut floors, velvet sofas, a neon-lit espresso bar, floating orb lamps, a screen menu, skylights and a glass wall onto the garden terrace. The finest caf\xE9 in town!",
           ),
         },
       },
@@ -93370,8 +93994,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Garage",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! Gara \u0111\xE3 th\xE0nh trung t\xE2m ch\u0103m s\xF3c \u0111\u1ED9i xe: c\u1EA7u n\xE2ng th\u1EE7y l\u1EF1c, tay m\xE1y, m\xE1y ch\u1EA9n \u0111o\xE1n v\xE0 tr\u1EA1m s\u1EA1c xe \u0111i\u1EC7n. C\u1EA3 \u0111\u1ED9i xe ch\u1EA1y \xEAm nh\u01B0 m\u1EDBi!",
-            "Awesome! Your garage is now a full service center with hydraulic lifts, robotic arms, diagnostic rigs, and EV chargers. Every vehicle runs like new!",
+            "Tuy\u1EC7t v\u1EDDi! Gara \u0111\xE3 th\xE0nh x\u01B0\u1EDFng t\u01B0\u01A1ng lai: s\xE0n tr\u1EAFng b\xF3ng, b\u1EC7 n\xE2ng xanh, kh\u1ED1i pin n\u0103ng l\u01B0\u1EE3ng, b\xE0n ngh\u1EC1 vi\u1EC1n neon, m\xE0n h\xECnh l\u1EDBn tr\xEAn c\u1EEDa v\xE0 \xF4 k\xEDnh nh\xECn sang x\u01B0\u1EDFng b\u1EA3o d\u01B0\u1EE1ng. C\xF3 th\xEAm ch\u1ED7 \u0111\u1EC3 b\u1ED1 tr\xED \u0111\u1ED3!",
+            "Awesome! A garage from the future: gloss-white floors, blue lift pads, energy cell stacks, a neon-trimmed workbench, a big screen over the door and viewports onto the service bays. More room to arrange your gear!",
           ),
         },
       },
@@ -93400,8 +94024,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Cold Storage",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! Kho c\xF3 ph\xF2ng \u0111\xF4ng l\u1EA1nh c\u1EEDa k\xEDnh, b\u0103ng chuy\u1EC1n phun s\u01B0\u01A1ng l\u1EA1nh, m\xE1y h\xFAt ch\xE2n kh\xF4ng v\xE0 \u0111\xE8n chi\u1EBFu xanh m\xE1t. H\xE0ng cao c\u1EA5p nh\u1EA5t c\u0169ng \u0111\u01B0\u1EE3c b\u1EA3o qu\u1EA3n ho\xE0n h\u1EA3o!",
-            "Fantastic! Glass-walled cryo chambers, misted chill belts, vacuum sealers, and cool blue lighting keep even the rarest goods in peak condition!",
+            "Tuy\u1EC7t v\u1EDDi! Kho L\u1EA1nh gi\u1EDD c\xF3 s\xE0n tr\u1EAFng b\xF3ng, khoang \u0111\xF4ng l\u1EA1nh k\xEDnh, b\xF4ng tuy\u1EBFt xanh tr\xEAn s\xE0n, m\xE1y chi\u1EBFu hologram, gi\u1EBFng tr\u1EDDi v\xE0 \xF4 k\xEDnh nh\xECn sang d\xE3y kho \u0111\xF4ng s\xE2u. Ph\xF2ng tho\xE1ng h\u01A1n \u0111\u1EC3 b\xE0y th\xEAm \u0111\u1ED3!",
+            "Fantastic! Gloss-white floors, glass cryo pods, a blue snowflake inlay, a hologram projector, skylights and viewports onto the deep-freeze aisle. More open floor for your gear!",
           ),
         },
       },
@@ -93430,8 +94054,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Harbor",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! B\u1EBFn T\xE0u gi\u1EDD l\xE0 c\u1EA3ng bi\u1EC3n qu\u1ED1c t\u1EBF: c\u1EA9u kh\u1ED5ng l\u1ED3, t\xE0u bi\u1EC3n l\u1EDBn, h\xE0ng d\xE3y th\xF9ng h\xE0ng v\xE0 tr\u1EA1m h\u1EA3i quan k\xEDnh c\xF3 m\xE1y soi. H\xE0ng h\xF3a c\u1EE7a b\u1EA1n \u0111i kh\u1EAFp th\u1EBF gi\u1EDBi!",
-            "Incredible! Your harbor is now an international port with giant gantry cranes, ocean freighters, container stacks, and glass X-ray customs!",
+            "Tuy\u1EC7t v\u1EDDi! B\u1EBFn T\xE0u gi\u1EDD l\xE0 c\u1EA3ng t\u01B0\u01A1ng lai: b\u1EBFn tr\u1EAFng vi\u1EC1n neon, s\xE0n ph\xE1t s\xE1ng theo \xF4, m\xE1y bay ch\u1EDF h\xE0ng l\u01A1 l\u1EEDng tr\xEAn m\u1EB7t n\u01B0\u1EDBc, c\u1EA9u kh\u1ED5ng l\u1ED3 v\xE0 t\xE0u bi\u1EC3n l\u1EDBn. H\xE0ng h\xF3a c\u1EE7a b\u1EA1n \u0111i kh\u1EAFp th\u1EBF gi\u1EDBi!",
+            "Incredible! A future harbor: neon-lit white quays, glowing deck grid, a hover freighter over the water, giant cranes and ocean ships. Your goods sail everywhere!",
           ),
         },
       },
@@ -93460,8 +94084,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Airport",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! S\xE2n Bay gi\u1EDD \u0111\xF3n m\xE1y bay ph\u1EA3n l\u1EF1c ch\u1EDF h\xE0ng c\u1EE1 l\u1EDBn, c\xF3 xe n\xE2ng th\xF9ng h\xE0ng, th\xE1p \u0111i\u1EC1u khi\u1EC3n k\xEDnh v\xE0 nh\xE0 ga hi\u1EC7n \u0111\u1EA1i. H\xE0ng c\u1EE7a b\u1EA1n bay t\u1EDBi m\u1ECDi ch\xE2u l\u1EE5c!",
-            "Amazing! Heavy cargo jets, container loaders, a glass control tower, and a modern terminal now fly your parcels to every continent!",
+            "Tuy\u1EC7t v\u1EDDi! S\xE2n Bay gi\u1EDD l\xE0 c\u1EA3ng h\xE0ng kh\xF4ng t\u01B0\u01A1ng lai: \u0111\u01B0\u1EDDng b\u0103ng vi\u1EC1n neon, th\xE1p \u0111i\u1EC1u khi\u1EC3n c\xF3 v\xF2ng hologram, nh\xE0 ga ph\xE1t s\xE1ng v\xE0 m\xE1y bay ph\u1EA3n l\u1EF1c ch\u1EDF h\xE0ng. H\xE0ng c\u1EE7a b\u1EA1n bay t\u1EDBi m\u1ECDi ch\xE2u l\u1EE5c!",
+            "Amazing! A future air hub: neon runway lines, a control tower ringed by a hologram, glowing terminals and heavy cargo jets flying your parcels to every continent!",
           ),
         },
       },
@@ -93490,8 +94114,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Drone Hub",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! S\xE2n th\u01B0\u1EE3ng c\xF3 3 b\xE3i \u0111\xE1p ph\xE1t s\xE1ng, tr\u1EA1m s\u1EA1c t\u1EF1 \u0111\u1ED9ng, ra-\u0111a, t\u1EE7 g\u1EEDi h\xE0ng th\xF4ng minh v\xE0 c\u1EA3 v\u01B0\u1EDDn c\xE2y tr\xEAn m\xE1i. Kho c\u1EE7a b\u1EA1n b\u01B0\u1EDBc v\xE0o t\u01B0\u01A1ng lai!",
-            "Awesome! Three glowing landing pads, auto-chargers, radar arrays, smart lockers, and a rooftop garden bring your hub into the future!",
+            "Tuy\u1EC7t v\u1EDDi! S\xE2n th\u01B0\u1EE3ng gi\u1EDD l\xE0 c\u1EA3ng drone t\u01B0\u01A1ng lai: s\xE0n ph\xE1t s\xE1ng theo \xF4, m\xE1i v\xF2m c\xF3 v\xF2ng ra-\u0111a hologram, b\u1ED3n c\xE2y tr\u1EAFng vi\u1EC1n neon v\xE0 c\u1ED9t \u0103ng-ten cao. Kho c\u1EE7a b\u1EA1n b\u01B0\u1EDBc v\xE0o t\u01B0\u01A1ng lai!",
+            "Awesome! A future drone port: a glowing deck grid, a dome with a hologram radar ring, neon-lit white planters and a tall comms mast bring your hub into the future!",
           ),
         },
       },
@@ -93522,8 +94146,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.10 \xB7 Finest Power Plant",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! Tr\u1EA1m \u0110i\u1EC7n gi\u1EDD c\xF3 m\xE0n h\xECnh n\u0103ng l\u01B0\u1EE3ng l\u1EDBn, t\u1EE7 \u0111i\u1EC7n \u0111\xE8n s\xE1ng xanh v\xE0 c\u1EEDa s\u1ED5 nh\xECn ra pin m\u1EB7t tr\u1EDDi. C\u1EA3 t\xF2a nh\xE0 s\xE1ng r\u1EF1c!",
-            "Amazing! A giant energy monitor, glowing control racks, and solar-panel views power the whole building in style!",
+            "Tuy\u1EC7t v\u1EDDi! Tr\u1EA1m \u0110i\u1EC7n gi\u1EDD ch\u1EA1y b\u1EB1ng l\xF5i nhi\u1EC7t h\u1EA1ch t\xEDm ph\xE1t s\xE1ng, c\xF3 m\xE0n h\xECnh n\u0103ng l\u01B0\u1EE3ng c\u1EE1 l\u1EDBn, s\xE0n tr\u1EAFng b\xF3ng, gi\u1EBFng tr\u1EDDi k\xEDnh v\xE0 \xF4 k\xEDnh nh\xECn sang ph\xF2ng pin. Ph\xF2ng r\u1ED9ng h\u01A1n h\u1EB3n \u0111\u1EC3 b\u1ED1 tr\xED th\xEAm \u0111\u1ED3!",
+            "Amazing! Glowing violet fusion cores, a giant energy screen, gloss-white floors, glass skylights and viewports onto the battery hall. Plenty of new floor space to arrange!",
           ),
         },
       },
@@ -93554,8 +94178,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.30 \xB7 Finest Shop \xB7 +120 Attraction",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! B\u1EA1n \u0111\xE3 chuy\u1EC3n sang m\u1ED9t c\u1EEDa h\xE0ng hi\u1EC7n \u0111\u1EA1i: s\xE0n \u0111\xE1 tr\u1EAFng, c\u1EEDa t\u1EF1 \u0111\u1ED9ng, m\xE0n h\xECnh l\u1EDBn. Kh\xE1ch x\u1EBFp h\xE0ng d\xE0i \u0111\u1EC3 \u0111\u01B0\u1EE3c ph\u1EE5c v\u1EE5!",
-            "Fantastic! White stone floors, automatic doors, and sleek digital displays draw long lines of eager customers!",
+            "Tuy\u1EC7t v\u1EDDi! C\u1EEDa h\xE0ng gi\u1EDD l\xE0 tr\u1EA1m g\u1EEDi h\xE0ng t\u01B0\u01A1ng lai: s\xE0n tr\u1EAFng b\xF3ng nh\u01B0 g\u01B0\u01A1ng, t\u01B0\u1EDDng xanh ng\u1ECDc, m\xE0n h\xECnh l\u1EDBn, gi\u1EBFng tr\u1EDDi k\xEDnh, c\u1EEDa tr\u01B0\u1EE3t t\u1EF1 \u0111\u1ED9ng v\xE0 m\xE1y chi\u1EBFu hologram ch\xE2n m\xE8o. D\u1ECDc hai b\u1EE9c t\u01B0\u1EDDng c\xF3 th\xEAm ch\u1ED7 \u0111\u1EC3 b\xE0y \u0111\u1ED3!",
+            "Fantastic! A parcel station from the future: mirror-gloss white floors, a teal feature wall, a big display, glass skylights, sliding hatches and a paw-print hologram. New floor space opens up along the walls!",
           ),
         },
       },
@@ -93584,8 +94208,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.30 \xB7 Finest Warehouse",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! Kho h\xE0ng gi\u1EDD l\xE0 trung t\xE2m c\xF4ng ngh\u1EC7 cao v\u1EDBi k\u1EC7 t\u1EF1 \u0111\u1ED9ng, \u0111\xE8n s\xE1ng tr\u01B0ng v\xE0 s\xE0n b\xF3ng lo\xE1ng. S\u1EB5n s\xE0ng cho d\xE2y chuy\u1EC1n r\xF4-b\u1ED1t!",
-            "Incredible! Automated racks, bright lighting, and polished floors turn your warehouse into a robotics-ready hub!",
+            "Tuy\u1EC7t v\u1EDDi! Kho gi\u1EDD l\xE0 trung t\xE2m so\u1EA1n h\xE0ng c\xF4ng ngh\u1EC7 cao: s\xE0n tr\u1EAFng b\xF3ng vi\u1EC1n \u0111\xE8n, hai d\xE3y k\u1EC7 t\u1EF1 \u0111\u1ED9ng ph\xE1t s\xE1ng l\u1EAFp ch\xECm trong t\u01B0\u1EDDng, m\xE0n h\xECnh l\u1EDBn v\xE0 gi\u1EBFng tr\u1EDDi k\xEDnh. D\u1ECDc t\u01B0\u1EDDng c\xF3 th\xEAm ch\u1ED7 \u0111\u1EC3 \u0111\u1EB7t \u0111\u1ED3!",
+            "Incredible! A hi-tech fulfillment hub: gloss-white floors ringed with light, two glowing automated racks built into the walls, a big display and glass skylights. New floor space opens up along the walls!",
           ),
         },
       },
@@ -93611,8 +94235,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             "Lv.30 \xB7 Finest Loading Bay",
           ),
           body: A(
-            "Tuy\u1EC7t v\u1EDDi! B\xE3i xe gi\u1EDD c\xF3 c\u1EEDa t\u1EF1 \u0111\u1ED9ng, tr\u1EE5 s\u1EA1c \u0111i\u1EC7n v\xE0 m\xE0n h\xECnh \u0111i\u1EC1u ph\u1ED1i. \u0110\u1ED9i xe c\u1EE7a b\u1EA1n ch\u1EA1y su\u1ED1t ng\xE0y \u0111\xEAm!",
-            "Amazing! Automatic gates, EV chargers, and dispatch screens keep your fleet rolling 24/7!",
+            "Tuy\u1EC7t v\u1EDDi! B\u1EBFn xe gi\u1EDD l\xE0 c\u1EA3ng xu\u1EA5t h\xE0ng t\u01B0\u01A1ng lai: t\u01B0\u1EDDng xanh navy, s\xE0n tr\u1EAFng b\xF3ng, m\xE0n h\xECnh \u0111i\u1EC1u ph\u1ED1i l\u1EDBn, c\u1EEDa cu\u1ED1n vi\u1EC1n neon, c\u1ED9t ch\u1EAFn ph\xE1t s\xE1ng v\xE0 ray treo \u0111\u01B0a ki\u1EC7n ra c\u1EEDa. \u0110\u1ED9i xe ch\u1EA1y su\u1ED1t ng\xE0y \u0111\xEAm!",
+            "Amazing! A future dispatch port: navy walls, gloss-white floors, a big dispatch screen, neon-trimmed gates, glowing bollards and an overhead parcel rail. Your fleet rolls 24/7!",
           ),
         },
       },
@@ -94147,6 +94771,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         ((this.restartData = m && Object.keys(m).length > 0 ? m : void 0),
           (this.firstLossText = ""),
           (this.firstLossLeft = 0),
+          (this.queuedManualTap = new Map()),
           (this.activeModal = "none"),
           (this.resetConfirmPending = !1),
           (this.settingsResetPending = !1),
@@ -94261,14 +94886,71 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             validSave: hr,
             saveLocal: () => _t(this.state),
             getMetrics: () => Gt(this.state),
+            refreshManagerControls: () => this.refreshAllUi(),
+            protectJournalTap: () => {
+              this.suppressTapUntil = Math.max(this.suppressTapUntil, this.time.now + 220);
+            },
             // Share the same daily reward and skill state with the warehouse journal.
             daily: () => vo(this.state),
+            // Expose the 7-day login reward schedule for the login event modal.
+            dailySchedule: () =>
+              Zr.map((t) => ({
+                day: t.day,
+                label: t.label,
+                cash: mi(this.state, t.revenueMinutes * 60, t.baseCash),
+                reputation: t.reputation,
+              })),
             claimDaily: () => Pu(this.state),
             reward: seconds => mi(this.state, seconds, 20),
             collection: () => v43GachaTiers,
             language: () => je(),
             hireCost: id => managerPrice(this.state, id),
             upgradeCost: id => fs(this.state, id, "x1").cost,
+            forecastStage: (id) => {
+              if (!["inbound", "sorting", "dispatch"].includes(id)) return null;
+              const live = this.state;
+              const quote = fs(live, id, "x1");
+              // Simulate the actual upgrade on a detached snapshot. Never grant money,
+              // spend cash, advance tutorial, or touch the live save during a preview.
+              const draft = structuredClone(live);
+              draft.cash = Math.max(draft.cash, quote.cost);
+              if (oa(draft, id, "x1").upgraded !== 1) return null;
+              const summarize = g => ({
+                throughput: g.effectiveThroughput,
+                revenue: g.effectiveRevenuePerSec,
+                bottleneck: g.bottleneck,
+              });
+              return {
+                current: live.stages[id].level, next: draft.stages[id].level,
+                cost: quote.cost, affordable: quote.canAfford,
+                gap: Math.max(0, quote.cost - live.cash),
+                before: summarize(Gt(live)), after: summarize(Gt(draft))
+              };
+            },
+            journalTruckQuotes: (maxLot=null) => {
+              const s=this.state;
+              if (s.freightDesk?.hold || ![null,1,2].includes(maxLot) || !window.__V46_BRIDGE__.canJournalJump()) return [];
+              const metrics=Gt(s);
+              return s.trucks.map(t=>roadReady(t) ? xo(s,metrics,t,maxLot) : null);
+            },
+            journalDispatchTruck: (number,maxLot=null) => {
+              const s=this.state;
+              if (!Number.isSafeInteger(number) || number<1 || ![null,1,2].includes(maxLot) || s.freightDesk?.hold ||
+                  !window.__V46_BRIDGE__.canJournalJump()) return {dispatched:false};
+              const result=Nu(s,number,maxLot);
+              if (result.dispatched) _t(s);
+              this.refreshAllUi();
+              return result;
+            },
+            dispatchReserveNow: () => {
+              const s=this.state;
+              if (!s.stages.dispatch.hasManager || s.freightDesk?.hold ||
+                  !window.CatDispatchBoard?.reserveParcels(s,Gt(s))) return {dispatched:false};
+              const result=Nu(s);
+              if (result.dispatched) _t(s);
+              this.refreshAllUi();
+              return result;
+            },
             fullTruckQuote: () => {
               const metrics = Gt(this.state);
               return yo(this.state, metrics, metrics.truckCapacity, metrics.truckCapacity).cash;
@@ -94287,6 +94969,18 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             openModal: (k) => this.openModal(k),
             closeModals: () => this.closeModals(),
             goToHall: (i) => this.goToHall(i),
+            canJournalJump: () => this.state.tutorial.welcomed &&
+              !this.isTutorialRunning() && !this.isGuideBlocking() && !this.roomGrid?.editing &&
+              this.activeModal === "none" && !this.juice?.isChestRevealOpen,
+            journalJump: (stage) => {
+              if (!["inbound","sorting","dispatch"].includes(stage) ||
+                  !window.__V46_BRIDGE__.canJournalJump()) return false;
+              const hall=Ht.indexOf(stage);
+              if (hall<0) return false;
+              this.suppressTapUntil=Math.max(this.suppressTapUntil,this.time.now+220);
+              this.goToHall(hall);
+              return true;
+            },
             setContractsTab: (t) => {
               this.contractsTab = t;
               this.refreshAllUi();
@@ -94397,6 +95091,15 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               this.setWorldScaleCentered(t.worldScale ?? Ks))
             : this.focusOnCoreRooms(!0),
           this.streamFacilityHalls(),
+          // Dev helper: opening with ?dev=rich tops up cash, reputation, and chests for upgrade testing.
+          (["localhost", "127.0.0.1", "[::1]", "::1"].includes(location.hostname) ||
+            /\.(localhost|test)$/.test(location.hostname)) &&
+            new URLSearchParams(location.search).get("dev") === "rich" &&
+            ((this.state.cash = Math.max(this.state.cash || 0, 999999999999)),
+            (this.state.totalEarned = Math.max(this.state.totalEarned || 0, 999999999999)),
+            (this.state.reputation = Math.max(this.state.reputation || 0, 99999)),
+            (this.state.chests = Math.max(this.state.chests || 0, 99)),
+            _t(this.state)),
           this.refreshAllUi(),
           t != null && t.reopenModal && t.reopenModal !== "none"
             ? this.openModal(t.reopenModal)
@@ -94415,6 +95118,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               this.juice.pop(h, 1.15);
             },
           )));
+        if (window.CatRoomGrid)
+          this.roomGrid = new window.CatRoomGrid.RoomGrid(this, { halls: Ht, slots: se });
         let l = vc(
           () => this.nativeView(),
           () => {
@@ -94433,6 +95138,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         );
         this.events.once("shutdown", () => {
           var p;
+          this.roomGrid?.destroy();
+          this.roomGrid = undefined;
           ((p = this.receivingCoach) == null || p.destroy(),
             (this.receivingCoach = void 0),
             l(),
@@ -94564,6 +95271,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       }
       update(m, t) {
         var l, p;
+        this.roomGrid?.tick();
         if (this.storagePaused()) return;
         let h = Math.min(0.1, t / 1e3),
           i =
@@ -94571,7 +95279,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             this.activeModal === "none" &&
             !this.isGuideBlocking() &&
             !((l = this.juice) != null && l.isChestRevealOpen) &&
-            !document.hidden;
+            !this.roomGrid?.editing && !document.hidden;
         i &&
           this.firstLossLeft > 0 &&
           this.worldEventPill.visible &&
@@ -94585,7 +95293,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
                 ? void 0
                 : p.focusRoom) === "inbound"),
           e = this.state.attractionPenalty,
-          s = _u(this.state, h, n);
+          s = _u(this.state, h, n, !this.roomGrid?.receiveStatus());
         if (
           (document.hidden ||
             this.deliveryWindow.tick(
@@ -94602,25 +95310,36 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               (d.leaving = !0),
               d.badgeBg.clear(),
               d.badgeTxt.setVisible(!1));
-          let r = yt.customerQueueSpots[0],
+          let r = this.roomGrid?.queueSpot(0, 1, {}) || yt.customerQueueSpots[0],
             a = s.abandonedCustomerIds.length,
-            u = s.attractionLost > 0 ? ` \u2212${s.attractionLost}` : "";
-          bn(this.state).noticePending ||
+            status = bn(this.state);
+          status.noticePending ||
             this.spawnFloatingText(
               r.x,
               r.y - 60,
-              A(
-                `${a} kh\xE1ch b\u1ECF \u0111i \xB7 S\u1EE9c h\xFAt${u}`,
-                `${a} left \xB7 Attraction${u}`,
-              ),
+              A(`${a} khách bỏ đi`, `${a} left`) + (s.attractionLost > 0
+                ? " · " + appealLossText(status, s.attractionLost) + A("\nPhục vụ kịp khách để hồi lại.", "\nServe customers in time to recover.")
+                : ""),
               "#c54c40",
             );
         }
+        // Register the exact engine-settled road trips before the usual save.
+        window.CatDispatchBoard?.record(this.state, s.tripsCompleted);
         ((s.tripsCompleted.length > 0 ||
           s.abandonedCustomerIds.length > 0 ||
           e !== this.state.attractionPenalty) &&
           ((this.saveAccumulator = 0), _t(this.state)),
           this.animateWorld(h, s.inboundSpawned, s.sortedMoved));
+        // Consume once after the cooldowns advance.
+        for (const [stage, tap] of this.queuedManualTap) {
+          const current = this.state.stages[stage];
+          if (this.activeModal !== "none" || current.hasManager || performance.now() >= tap.expires) {
+            this.queuedManualTap.delete(stage);
+          } else if (i && current.manualCooldown <= 0) {
+            this.queuedManualTap.delete(stage);
+            this.handleManualStageTap(stage, tap.btn);
+          }
+        }
         for (let r of s.tripsCompleted) {
           Mn(r.ftl);
           let a = Ge[Math.min(Ge.length - 1, Math.max(0, r.truckId - 1))],
@@ -94696,7 +95415,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           );
         }
         if (s.customersAutoServed.length > 0) {
-          let r = yt.customerQueueSpots[0],
+          let r = this.roomGrid?.queueSpot(0, 1, {}) || yt.customerQueueSpots[0],
             a = !1;
           for (let u of s.customersAutoServed)
             ((this.pendingCounterBoxes = Math.min(
@@ -94880,7 +95599,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           for (let y = 0; y < gc.length; y++) {
             let x = Si[v][y + 1][0],
               T = this.add
-                .image(x.x, x.y, rd[v][y])
+                .image(x.x, x.y, v === "inbound"
+                  ? shopCrewTexture(this.textures, "carry", rd[v][y]) : rd[v][y])
                 .setOrigin(0.5, 0.78)
                 .setScale(0.5)
                 .setVisible(!1);
@@ -95381,6 +96101,9 @@ ${mt(y.buildCost)}`,
         var m;
         return (
           this.pressOnUi ||
+          document.getElementById("journal")?.open ||
+          document.getElementById("login-event-dialog")?.open ||
+          document.getElementById("cat-auth-backdrop")?.classList.contains("open") ||
           this.time.now < this.suppressTapUntil ||
           this.activeModal !== "none" ||
           !this.state.tutorial.welcomed ||
@@ -95539,6 +96262,7 @@ ${mt(y.buildCost)}`,
         return It.Clamp(t, 0, Ht.length - 1);
       }
       goToHall(m, t = !1, l) {
+        if (m !== this.currentHall) this.roomGrid?.close();
         let p = It.Clamp(m, 0, Ht.length - 1),
           h = p !== this.currentHall;
         this.currentHall = p;
@@ -96052,10 +96776,12 @@ ${mt(y.buildCost)}`,
         let v = this.state.customerQueue ?? [],
           y = Me(this.state, "inbound"),
           x = zc[Ae(this.state.stages.inbound.level) - 1];
+        const grid = this.roomGrid, plans = grid?.nav && grid.planCustomerQueue(v);
+        const door = grid?.nav?.door;
         this.custSpawnGap = Math.max(0, this.custSpawnGap - m);
         let T = 0;
         for (let _ of this.customerRigs) _.id && !_.leaving && T++;
-        let b = 3 + y;
+        let b = grid && !grid.hasReachableDesk() ? 1 : 3 + y;
         for (let _ of this.customerRigs) {
           if (!_.id || _.leaving || _.served) continue;
           let D = !1;
@@ -96090,14 +96816,19 @@ ${mt(y.buildCost)}`,
               (H.id = D.id),
               (H.leaving = !1),
               (H.served = !1),
+              (H.navOrigin = H.navGraph = H.navTarget = H.navDesk = null),
               H.container
-                .setPosition(x.x + ((_ % 3) - 1) * 16, x.y)
+                .setPosition(x.x + (door ? 0 : ((_ % 3) - 1) * 16), x.y)
                 .setAlpha(0)
                 .setVisible(!0));
           }
           H.slot = Math.min(_, Math.max(0, y - 1));
           let G = this.dressing.queueSpot(_, y, this.queueTmp);
-          this.walkCustomer(H, G.x, G.y, m, x.y);
+          const plan = plans?.get(D.id);
+          if (plan) {
+            H.navDesk = plan.desk?.id ?? null;
+            grid.customerWalk(H, plan.cell, m, "queue");
+          } else this.walkCustomer(H, G.x, G.y, m, x.y);
           let B =
             D.variant === "vip"
               ? "cust-cat-vip"
@@ -96132,13 +96863,15 @@ ${mt(y.buildCost)}`,
         for (let _ of this.customerRigs) {
           if (!_.served) continue;
           let D = this.dressing.queueSpot(_.slot, y, this.queueTmp);
-          this.walkCustomer(_, D.x, D.y, m, x.y) &&
+          const desk = grid?.nav?.desks.find(k => k.id === _.navDesk) || grid?.nav?.desks[0];
+          if (door && !desk) { _.served = !1; _.leaving = !0; continue; }
+          (desk ? grid.customerWalk(_, desk.face, m, "handoff") : this.walkCustomer(_, D.x, D.y, m, x.y)) &&
             ((_.handT += m),
             _.handT >= 0.6 && ((_.served = !1), (_.leaving = !0)));
         }
         for (let _ of this.customerRigs)
           _.leaving &&
-            this.walkCustomer(_, x.x + 76, x.y, m, x.y) &&
+            (door ? grid.customerWalk(_, door, m, "out") : this.walkCustomer(_, x.x + 76, x.y, m, x.y)) &&
             ((_.leaving = !1), (_.id = null), _.container.setVisible(!1));
         let S = this.dressing.queueSpot(0, y, this.queueTmp);
         (this.custTapZone.setPosition(S.x, S.y - 18),
@@ -96190,7 +96923,7 @@ ${mt(y.buildCost)}`,
           let _ = this.state.facilities.drone_hub.level,
             D = Math.max(9, 18 - (_ - 1)),
             H = (this.state.droneFlightTimer % D) / D,
-            G = yt.droneHelipad,
+            G = this.roomGrid?.floorPoint("drone_hub", "drone_pad") || yt.droneHelipad,
             B = H < 0.5 ? H * 2 : (1 - H) * 2,
             U = Math.sin(B * Math.PI * 0.5);
           this.hubDroneSprite.setPosition(
@@ -96372,6 +97105,7 @@ ${mt(y.buildCost)}`,
             }
             ((_.text.y += _.vy * m), (_.text.alpha = 1 - _.life / _.maxLife));
           }
+        this.tickTour();
         this.tutorialCoach.visible &&
           (this.tutorialAvatar.setScale(
             0.295 + Math.sin(this.state.simTimeSec * 4) * 0.008,
@@ -96467,7 +97201,7 @@ ${mt(y.buildCost)}`,
               (i.y = l),
               (m.sprite.y = -Math.abs(Math.sin(m.clock * 2.2)) * 1.4),
               (m.sprite.rotation = 0)),
-          i.setAlpha(It.Clamp((h - i.y) / 70, 0, 1)),
+          h != null && i.setAlpha(It.Clamp((h - i.y) / 70, 0, 1)),
           !a
         );
       }
@@ -96533,11 +97267,34 @@ ${mt(y.buildCost)}`,
       focusOnCoreRooms(m = !1) {
         this.focusWorldPoint(xa.x, xa.y, m);
       }
+      // Keep one tap per stage without extending its lifetime.
+      queueManualTap(stage, btn) {
+        if (this.state.stages[stage].hasManager) return;
+        if (!this.queuedManualTap.has(stage))
+          this.queuedManualTap.set(stage, { btn, expires: performance.now() + 1000 });
+        this.tweens.killTweensOf(btn);
+        btn.setScale(1);
+        this.tweens.add({ targets: btn, scale: 0.95, duration: 50, yoyo: !0 });
+      }
+      vibrateManualTap() {
+        if (!we().fx) return;
+        try { navigator.vibrate?.(12); } catch {}
+      }
       handleManualStageTap(m, t) {
         var l, p;
         if (this.activeModal !== "none") return;
         if ((Tt(), m === "inbound")) {
+          const routing = this.roomGrid?.receiveStatus();
+          if (routing) {
+            const p = this.roomGrid.customerPoint(this.roomGrid.nav.door);
+            this.spawnFloatingText(p.x, p.y - 44, routing === "blocked"
+              ? A("Lối tới bàn bị chặn", "No path to a receiving desk")
+              : A("Khách đang tới bàn", "Customer is walking to the desk"), "#c54c40");
+            return;
+          }
           let i = Bu(this.state);
+          if (i.blockedReason === "cooldown") return this.queueManualTap(m, t);
+          if (i.moved > 0) this.vibrateManualTap();
           if (i.moved > 0) {
             (Ca(),
               (this.workerRigs.inbound.workTimer = 1.25),
@@ -96576,7 +97333,7 @@ ${mt(y.buildCost)}`,
               i.chestDropped)
             ) {
               Xt();
-              let e = yt.customerQueueSpots[0];
+              let e = this.roomGrid?.queueSpot(0, 1, {}) || yt.customerQueueSpots[0];
               this.spawnFloatingText(
                 e.x,
                 e.y - 48,
@@ -96590,6 +97347,9 @@ ${mt(y.buildCost)}`,
             _t(this.state);
           } else
             (Ut(),
+              i.blockedReason === "intake-paused" &&
+                this.spawnFloatingText(yt.inboundBay.x,yt.inboundBay.y-44,
+                  A("Đang ngưng đón khách","Intake paused"),"#7a585c"),
               i.blockedReason === "full" &&
                 this.spawnFloatingText(
                   yt.inboundBay.x,
@@ -96602,6 +97362,8 @@ ${mt(y.buildCost)}`,
         }
         if (m === "sorting") {
           let i = Ou(this.state);
+          if (i.blockedReason === "cooldown") return this.queueManualTap(m, t);
+          if (i.moved > 0) this.vibrateManualTap();
           (i.moved > 0
             ? ((l = this.receivingCoach) == null || l.didWork("sorting"),
               Rt(),
@@ -96653,6 +97415,7 @@ ${mt(y.buildCost)}`,
           return;
         }
         let h = Nu(this.state);
+        if (h.dispatched) this.vibrateManualTap();
         (h.dispatched
           ? ((p = this.receivingCoach) == null || p.didWork("dispatch"),
             Be(),
@@ -96688,6 +97451,8 @@ ${mt(y.buildCost)}`,
               yt.bays[0].y - 38,
               h.blockedReason === "busy"
                 ? A("Xe \u0111ang ch\u1EA1y!", "Truck on road!")
+                : h.blockedReason === "held"
+                ? A("Xe đang giữ tại bãi!", "Trucks held at depot!")
                 : A("Ch\u01B0a c\xF3 h\xE0ng xu\u1EA5t!", "No parcels ready!"),
               "#7a585c",
             )),
@@ -97228,6 +97993,66 @@ ${mt(y.buildCost)}`,
               window.__V46_OPEN_HUB__("cards", "gacha"));
         });
         this.catCardsSideBtn.add([cbBg, cbIco, cbTxt, cbZone]);
+        // In-frame Phaser Journal button below Cat Cards (RULES.md: no floating DOM outside play frame).
+        this.journalSideBtn = this.add.container(39, 218).setDepth(52);
+        let jbBg = this.add.graphics();
+        this.drawCreamPill(jbBg, -27, -25, 54, 50, 12, z.cream);
+        let jbIco = this.add.graphics();
+        jbIco.fillStyle(1929058, 1);
+        jbIco.fillRoundedRect(-11, -18, 22, 24, 4);
+        jbIco.lineStyle(1.8, z.outline, 1);
+        jbIco.strokeRoundedRect(-11, -18, 22, 24, 4);
+        jbIco.fillStyle(16775403, 1);
+        jbIco.fillRoundedRect(-7, -14, 15, 16, 2);
+        jbIco.lineStyle(1.2, z.outline, 0.7);
+        jbIco.lineBetween(-4, -9, 5, -9);
+        jbIco.lineBetween(-4, -5, 5, -5);
+        jbIco.lineBetween(-4, -1, 3, -1);
+        jbIco.fillStyle(16098851, 1);
+        jbIco.fillRect(4, -18, 4, 8);
+        jbIco.lineStyle(1.2, z.outline, 1);
+        jbIco.strokeRect(4, -18, 4, 8);
+        let jbTxt = this.add
+          .text(0, 14, A("Sổ tay", "Journal"), {
+            fontFamily: "system-ui, sans-serif",
+            fontSize: "10.5px",
+            fontStyle: "bold",
+            color: z.ink,
+          })
+          .setOrigin(0.5);
+        this.journalSideDot = this.add.graphics();
+        let jbZone = this.add
+          .zone(0, 0, 54, 50)
+          .setInteractive({ useHandCursor: !0 });
+        jbZone.on("pointerdown", () => {
+          (Tt(),
+            Rt(),
+            window.WarehouseJournal && window.WarehouseJournal.open());
+        });
+        this.journalSideBtn.add([jbBg, jbIco, jbTxt, this.journalSideDot, jbZone]);
+        // Refresh Journal notification dot and optional pinned-order countdown label.
+        this.refreshJournalSideDot = () => {
+          if (!this.journalSideDot) return;
+          this.journalSideDot.clear();
+          let pinned =
+            window.WarehouseJournal && window.WarehouseJournal.getPinnedLabel
+              ? window.WarehouseJournal.getPinnedLabel(this.state)
+              : null;
+          jbTxt.setText(pinned ? pinned : A("Sổ tay", "Journal"));
+          jbTxt.setColor(pinned ? "#973e31" : z.ink);
+          if (window.WarehouseJournal && window.WarehouseJournal.hasReady && window.WarehouseJournal.hasReady()) {
+            this.journalSideDot.fillStyle(15228253, 1);
+            this.journalSideDot.fillCircle(20, -19, 6);
+            this.journalSideDot.lineStyle(1.8, 16777215, 1);
+            this.journalSideDot.strokeCircle(20, -19, 6);
+          }
+        };
+        this.time.addEvent({
+          delay: 1000,
+          loop: !0,
+          callback: () => this.refreshJournalSideDot(),
+        });
+        this.refreshJournalSideDot();
       }
       buildFloorNavigator() {
         let m = (Ht.length - 1) * 22 + 28,
@@ -97583,7 +98408,7 @@ ${mt(y.buildCost)}`,
             })
             .setOrigin(0.5),
           a = this.add
-            .zone(32, 12, 66, 28)
+            .zone(32, 16, 100, 48)
             .setInteractive({ useHandCursor: !0 });
         (a.on("pointerdown", () => {
           ((this.pressOnUi = !0),
@@ -97594,9 +98419,11 @@ ${mt(y.buildCost)}`,
             (this.isDraggingMap = !1),
             Tt(),
             Rt(),
-            (this.state.tutorial.welcomed = !0),
-            (this.state.tutorial.dismissed = !0),
-            (this.reviewGuideActive = !1),
+            this.state.tutorial.tour
+              ? this.endTour()
+              : ((this.state.tutorial.welcomed = !0),
+                (this.state.tutorial.dismissed = !0),
+                (this.reviewGuideActive = !1)),
             _t(this.state),
             this.refreshAllUi());
         }),
@@ -97623,10 +98450,13 @@ ${mt(y.buildCost)}`,
             (this.isDraggingMap = !1),
             Tt(),
             Be(),
-            this.state.tutorial.welcomed
+            this.state.tutorial.tour
+              ? this.tourCta()
+              : this.state.tutorial.welcomed
               ? ((this.tutorialWelcomeDone = !0),
                 (this.reviewGuideActive = !1),
-                (this.state.tutorial.dismissed = !0))
+                (this.state.tutorial.dismissed = !0),
+                this.time.delayedCall(350, () => this.tourState() || this.startTour("basics")))
               : (this.state.tutorial.welcomed = !0),
             _t(this.state),
             this.refreshAllUi());
@@ -97664,9 +98494,137 @@ ${mt(y.buildCost)}`,
         let m = this.state.tutorial;
         return m.welcomed && !m.dismissed;
       }
+      // ---- Guided tours (see catTourSteps) ----
+      tourState() {
+        return this.state.tutorial.tour || null;
+      }
+      tourDef(id) {
+        const key = id + ":" + A("vi", "en");
+        this.tourCache || (this.tourCache = {});
+        return this.tourCache[key] || (this.tourCache[key] = catTourSteps(id));
+      }
+      startTour(id) {
+        const steps = this.tourDef(id);
+        if (!steps.length) return !1;
+        const room = catTourRoom(id);
+        this.state.tutorial.tour = { id, i: 0, base: room ? catRoomLevels(this, room) : 0 };
+        this.enterTourStep();
+        _t(this.state);
+        this.refreshAllUi();
+        return !0;
+      }
+      endTour() {
+        const t = this.tourState();
+        if (!t) return;
+        sc(this.state, "tour:" + t.id);
+        this.state.tutorial.tour = null;
+        this.lastTourKey = "";
+        _t(this.state);
+        this.refreshAllUi();
+      }
+      setTourStep(i) {
+        const t = this.tourState();
+        if (!t) return;
+        const steps = this.tourDef(t.id);
+        if (i >= steps.length) return this.endTour();
+        const prev = steps[t.i];
+        t.i = i;
+        ((steps[i].modal || "none") === "none" &&
+          this.activeModal !== "none" &&
+          (prev?.modal || "none") !== "none" &&
+          this.closeModals());
+        this.enterTourStep();
+        _t(this.state);
+        this.refreshAllUi();
+      }
+      enterTourStep() {
+        const t = this.tourState(),
+          st = t && this.tourDef(t.id)[t.i];
+        this.tourEnteredAt = this.time.now;
+        this.tourSawEdit = !1;
+        if (!st) return;
+        st.enter?.(this, t);
+        st.go && this.activeModal === "none" && this.goToHall(Ht.indexOf(st.go));
+      }
+      // Runs every frame: advances finished steps, steps back when the player closes the panel a step
+      // lives in, and starts chapters 2-4 for saves that finished chapter 1 before they existed.
+      tickTour() {
+        const t = this.tourState();
+        if (!t) {
+          const tu = this.state.tutorial;
+          tu.welcomed && tu.dismissed && this.state.stages.inbound.hasManager &&
+            !ga(this.state, "tour:basics") && this.activeModal === "none" &&
+            !this.isGuideBlocking() && !this.roomGrid?.editing &&
+            !this.receivingCoach?.ownsAttention && this.time.now > 5000 &&
+            this.startTour("basics");
+          return;
+        }
+        const steps = this.tourDef(t.id),
+          st = steps[t.i];
+        if (!st) return this.endTour();
+        if (this.isGuideBlocking() || this.juice?.isChestRevealOpen) return;
+        st.edit && this.roomGrid?.editing && (this.tourSawEdit = !0);
+        if (st.done && st.done(this, t)) return this.setTourStep(t.i + 1);
+        if (
+          this.activeModal !== (st.modal || "none") &&
+          st.back && st.back[this.activeModal] != null && !this.roomGrid?.editing
+        )
+          return this.setTourStep(st.back[this.activeModal]);
+        const g = this.tourTarget(),
+          key = g ? g.stepKey + "|" + g.whereText + "|" + g.ctaText : "";
+        key !== this.lastTourKey && ((this.lastTourKey = key), this.refreshAllUi());
+      }
+      tourTarget() {
+        const t = this.tourState();
+        if (!t) return null;
+        const st = this.tourDef(t.id)[t.i];
+        if (!st || (st.edit && (this.roomGrid?.editing || this.roomGrid?.wanted))) return null;
+        const want = st.modal || "none";
+        if (this.activeModal !== want) return null;
+        const val = (v) => (typeof v == "function" ? v(this, t) : v),
+          g = {
+            tour: !0,
+            stepKey: `tour_${t.id}_${t.i}`,
+            stepTag: val(st.tag) || "",
+            whereText: val(st.where) || "",
+            whyText: val(st.why) || "",
+            ctaText: val(st.cta) || null,
+            coachY: st.coach,
+            pointer: !!st.point,
+            inModal: want !== "none",
+          };
+        if (want === "none" && st.hall && this.currentHall !== Ht.indexOf(st.hall)) {
+          const name = catRoomName(st.hall);
+          return {
+            ...g,
+            whereText: A(`Quay lại ${name} để tiếp tục`, `Go back to ${name} to continue`),
+            whyText: A("Bấm n\xFAt b\xEAn dưới, m\xE0n h\xECnh sẽ đưa bạn tới đ\xF3.", "Tap below and the camera takes you there."),
+            ctaText: A(`Đến ${name}`, `Go to ${name}`),
+            ctaRun: () => this.goToHall(Ht.indexOf(st.hall)),
+            coachY: 336,
+          };
+        }
+        const box = st.box && st.box(this, t),
+          wb = st.world && st.world(this, t);
+        box && ((g.screenBox = box), (g.screenPtr = { x: box.x + box.w / 2, y: box.y - 24 }));
+        wb && (g.worldBox = wb);
+        return g;
+      }
+      tourCta() {
+        const t = this.tourState();
+        if (!t) return;
+        const g = this.tourTarget();
+        if (g?.ctaRun) return g.ctaRun();
+        const st = this.tourDef(t.id)[t.i];
+        this.setTourStep(st?.ctaTo ?? t.i + 1);
+      }
       getActiveTutorialTarget() {
         var m;
         let t = this.state.tutorial;
+        if (t.tour)
+          return this.isGuideBlocking() || this.juice?.isChestRevealOpen || this.roomGrid?.editing
+            ? null
+            : this.tourTarget();
         if (
           this.activeModal !== "none" ||
           this.isGuideBlocking() ||
@@ -97691,12 +98649,12 @@ ${mt(y.buildCost)}`,
               whereText:
                 r < 0
                   ? A(
-                      `\u{1F446} K\xE9o m\xE0n h\xECnh XU\u1ED0NG \u0111\u1EC3 l\xEAn ${a}`,
-                      `\u{1F446} Drag DOWN to go up to ${a}`,
+                      `\u{1F446} Vuốt xuống để xem ${a} ở phía trên`,
+                      `\u{1F446} Swipe down to see ${a} above`,
                     )
                   : A(
-                      `\u{1F446} K\xE9o m\xE0n h\xECnh L\xCAN \u0111\u1EC3 xu\u1ED1ng ${a}`,
-                      `\u{1F446} Drag UP to go down to ${a}`,
+                      `\u{1F446} Vuốt lên để xem ${a} ở phía dưới`,
+                      `\u{1F446} Swipe up to see ${a} below`,
                     ),
               whyText: A(
                 `${s}
@@ -97711,8 +98669,8 @@ ${mt(y.buildCost)}`,
           h = (i) => this.currentHall === Ht.indexOf(i);
         const step = this.firstLoadStep();
         if (step === 1) {
-          const tag = A("BƯỚC 1/5 · GOM HÀNG", "STEP 1/5 · RECEIVE");
-          const hint = A("Chạm khoảng 10 lần. Gom đủ 20 kiện rồi mới vuốt sang kho.", "Tap about 10 times. Collect 20 parcels before swiping.");
+          const tag = A("CHƯƠNG 1 · 1/5 · GOM HÀNG", "CHAPTER 1 · 1/5 · RECEIVE");
+          const hint = A("Chạm đều tay, mỗi lần +2 kiện. Gom đủ 20 kiện rồi vuốt sang kho.", "Tap steadily, +2 parcels each. Collect 20, then swipe to the warehouse.");
           if (!h("inbound")) return p("s1", tag, "inbound", hint);
           return {
             stepKey: "s1", stepTag: tag,
@@ -97721,12 +98679,12 @@ ${mt(y.buildCost)}`,
           };
         }
         if (step === 2) {
-          const tag = A("BƯỚC 2/5 · SOẠN HÀNG", "STEP 2/5 · SORT");
+          const tag = A("CHƯƠNG 1 · 2/5 · SOẠN HÀNG", "CHAPTER 1 · 2/5 · SORT");
           if (!h("sorting")) return p("s2", tag, "sorting", A("Đã gom đủ hàng. Vuốt một lần để sang kho.", "Batch ready. Swipe once to the warehouse."));
           return {
             stepKey: "s2", stepTag: tag,
             whereText: A('Chạm "Soạn" một lần', 'Tap "Sort" once'),
-            whyText: A("Mèo trợ lý sẽ giúp bạn soạn cả lô đầu tiên.", "Your assistant will sort the first batch with you."),
+            whyText: A("Mèo trợ lý giúp bạn lô đầu. Từ lần sau mỗi chạm soạn 2 kiện.", "Your assistant helps with the first batch. After that each tap sorts 2 parcels."),
             focusRoom: "sorting", worldBox: l("sorting"),
           };
         }
@@ -97735,8 +98693,8 @@ ${mt(y.buildCost)}`,
             ? {
                 stepKey: "s3",
                 stepTag: A(
-                  "B\u01AF\u1EDAC 3/5 \xB7 XU\u1EA4T XE",
-                  "STEP 3/5 \xB7 DISPATCH TRUCK",
+                  "CH\u01AF\u01A0NG 1 \xB7 3/5 \xB7 XU\u1EA4T XE",
+                  "CHAPTER 1 · 3/5 \xB7 DISPATCH TRUCK",
                 ),
                 whereText: A(
                   '\u{1F449} Ch\u1EA1m "Xu\u1EA5t" \u1EDF B\xE3i Xe',
@@ -97753,8 +98711,8 @@ ${mt(y.buildCost)}`,
             : p(
                 "s3",
                 A(
-                  "B\u01AF\u1EDAC 3/5 \xB7 SANG B\xC3I XE",
-                  "STEP 3/5 \xB7 GO TO LOADING BAY",
+                  "CH\u01AF\u01A0NG 1 \xB7 3/5 \xB7 SANG B\xC3I XE",
+                  "CHAPTER 1 · 3/5 \xB7 GO TO LOADING BAY",
                 ),
                 "dispatch",
                 A(
@@ -97768,8 +98726,8 @@ ${mt(y.buildCost)}`,
             return {
               stepKey: `s4_${i.orderNumber}`,
               stepTag: A(
-                "B\u01AF\u1EDAC 4/5 \xB7 NH\u1EACN TH\u01AF\u1EDENG",
-                "STEP 4/5 \xB7 CLAIM REWARD",
+                "CH\u01AF\u01A0NG 1 \xB7 4/5 \xB7 NH\u1EACN TH\u01AF\u1EDENG",
+                "CHAPTER 1 · 4/5 \xB7 CLAIM REWARD",
               ),
               whereText: A(
                 `\u{1F449} Ch\u1EA1m n\xFAt xanh "NH\u1EACN +${mt(i.rewardCash)}" b\xEAn d\u01B0\u1EDBi`,
@@ -97785,7 +98743,7 @@ ${mt(y.buildCost)}`,
             };
           return {
             stepKey: "s5_upgrades",
-            stepTag: A("BƯỚC 5/5 · TỰ ĐỘNG HÓA", "STEP 5/5 · AUTOMATE"),
+            stepTag: A("CHƯƠNG 1 · 5/5 · TỰ ĐỘNG HÓA", "CHAPTER 1 · 5/5 · AUTOMATE"),
             whereText: A("Chạm Nâng Cấp ở góc dưới bên trái", "Tap Upgrades at the bottom left"),
             whyText: A("Trong Dây chuyền chính, tìm nút Tự động ở dòng đầu để thuê mèo nhận hàng.",
               "In Core Chain, find Auto on the first row to hire a receiving cat."),
@@ -97801,10 +98759,10 @@ ${mt(y.buildCost)}`,
             "\u{1F389} Awesome! Your Shop runs automatically now.",
           ),
           whyText: A(
-            "\u{1F4A1} Ti\u1EBFp theo: thu\xEA M\xE8o T\u1EF1 \u0110\u1ED9ng cho Kho H\xE0ng & B\xE3i Xe \u0111\u1EC3 c\u1EA3 kho t\u1EF1 ki\u1EBFm ti\u1EC1n.",
-            "\u{1F4A1} Next: automate Warehouse & Loading Bay so the whole chain earns passively.",
+            "\u{1F4A1} Ti\u1EBFp theo: trang b\u1ECB ph\xF2ng, Tr\u1EA1m \u0110i\u1EC7n v\xE0 c\xE1c n\xFAt \u0111i\u1EC1u khi\u1EC3n.",
+            "\u{1F4A1} Next: equip your rooms, the Power Plant and the controls.",
           ),
-          ctaText: A("CH\u01A0I TH\xD4I!", "LET'S PLAY!"),
+          ctaText: A("TI\u1EBEP T\u1EE4C \u25B6", "CONTINUE \u25B6"),
         };
       }
       drawSwipeHint(m, t) {
@@ -97865,6 +98823,16 @@ ${mt(y.buildCost)}`,
       }
       updateTutorialSpotlightScreenCoords() {
         let m = this.getActiveTutorialTarget();
+        // Tour steps inside a panel draw above the panel.
+        const dz = m && m.inModal ? 14 : 0;
+        this.tutorialDepthBoost !== dz &&
+          ((this.tutorialDepthBoost = dz),
+          this.tutorialBackdropGfx.setDepth(82 + dz),
+          this.tutorialCtaBlock.setDepth(83 + dz),
+          this.tutorialHighlightGfx.setDepth(84 + dz),
+          this.tutorialPointerGroup.setDepth(85 + dz),
+          this.tutorialSwipeGroup.setDepth(85 + dz),
+          this.tutorialCoach.setDepth(86 + dz));
         if (
           (this.tutorialBackdropGfx.clear(),
           this.tutorialHighlightGfx.clear(),
@@ -97882,7 +98850,7 @@ ${mt(y.buildCost)}`,
             this.drawSwipeHint(m.swipe.dir, Fe[m.swipe.room]));
           return;
         }
-        if (m.ctaText) {
+        if (m.ctaText && !m.screenBox && !m.worldBox) {
           (this.tutorialBackdropGfx.fillStyle(z.outline, 0.42),
             this.tutorialBackdropGfx.fillRect(0, 0, Ot, qt),
             this.tutorialCtaBlock.setVisible(!0),
@@ -97922,7 +98890,8 @@ ${mt(y.buildCost)}`,
           this.tutorialHighlightGfx.setAlpha(
             0.75 + 0.25 * Math.sin(this.state.simTimeSec * 7),
           ),
-          this.tutorialPointerGroup.setVisible(!0),
+          // An explanation step (button "Next") has no "tap here" hand unless it also asks for a tap.
+          this.tutorialPointerGroup.setVisible(!m.ctaText || !!m.pointer),
           this.tutorialPointerGroup.setPosition(
             l.x,
             l.y + Math.sin(this.state.simTimeSec * 7) * 5,
@@ -98194,7 +99163,7 @@ ${mt(y.buildCost)}`,
               Mt = this.add.container(358, ct + 18),
               Lt = this.add.graphics(),
               Ft = this.add
-                .text(64, 19, A("X\xE2y $450", "Build $450"), {
+                .text(64, 19, A(`Xây ${mt(ne.cat_lounge.buildCost)}`, `Build ${mt(ne.cat_lounge.buildCost)}`), {
                   fontFamily: "system-ui, sans-serif",
                   fontSize: "11px",
                   fontStyle: "bold",
@@ -98294,7 +99263,7 @@ ${mt(y.buildCost)}`,
               A("Ch\u1EA1m \u0111\u1EC3 xem th\u1EBB", "Tap to inspect"),
             ),
           s = [n, e];
-        for (let Q = 0; Q < 3; Q++) {
+        for (let Q = 0; Q < 5; Q++) {
           let it = 48 + Q * 152,
             at = this.add.graphics(),
             ct = this.add.image(it + 70, 538, "__DEFAULT"),
@@ -98318,6 +99287,7 @@ ${mt(y.buildCost)}`,
               name: dt,
               lv: Ct,
               gray: ut,
+              hit: Mt,
               slotId: null,
             }));
         }
@@ -98470,24 +99440,24 @@ ${mt(y.buildCost)}`,
             wordWrap: { width: 428 },
           })));
         let c = [];
-        for (let Q = 0; Q < 2; Q++) {
-          let it = 398 + Q * 60,
+        for (let Q = 0; Q < 4; Q++) {
+          let it = 398 + Q * 46,
             at = this.add.graphics(),
-            ct = this.add.text(66, it + 8, "", {
+            ct = this.add.text(66, it + 5, "", {
               fontFamily: "system-ui, sans-serif",
               fontSize: "12.5px",
               fontStyle: "bold",
               color: z.ink,
             }),
-            ut = this.add.text(66, it + 28, "", {
+            ut = this.add.text(66, it + 23, "", {
               fontFamily: "system-ui, sans-serif",
               fontSize: "10.5px",
               color: z.inkSub,
             }),
-            dt = this.add.container(360, it + 7),
+            dt = this.add.container(360, it + 4),
             Ct = this.add.graphics(),
             Et = this.add
-              .text(59, 19, A("N\xE2ng", "Upgrade"), {
+              .text(59, 17, A("N\xE2ng", "Upgrade"), {
                 fontFamily: "system-ui, sans-serif",
                 fontSize: "11px",
                 fontStyle: "bold",
@@ -98496,14 +99466,14 @@ ${mt(y.buildCost)}`,
               .setOrigin(0.5),
             Mt = Q,
             Lt = this.add
-              .zone(59, 19, 118, 38)
+              .zone(59, 17, 118, 34)
               .setInteractive({ useHandCursor: !0 });
           (Lt.on("pointerdown", () =>
             this.handleSlotUpgradeClick(this.facSlotRows[Mt].slotId),
           ),
             dt.add([Ct, Et, Lt]));
           let Ft = this.add
-            .zone(204, it + 25, 296, 48)
+            .zone(204, it + 21, 296, 42)
             .setInteractive({ useHandCursor: !0 });
           (Ft.on("pointerdown", () => {
             let Yt = this.facSlotRows[Mt].slotId;
@@ -98521,7 +99491,7 @@ ${mt(y.buildCost)}`,
               slotId: null,
             }));
         }
-        let g = this.add.container(54, 524);
+        let g = this.add.container(54, 590);
         ((this.facUpgBg = this.add.graphics()),
           (this.facUpgLabel = this.add
             .text(216, 23, A("X\xC2Y PH\xD2NG", "BUILD ZONE"), {
@@ -98538,7 +99508,7 @@ ${mt(y.buildCost)}`,
           this.handleFacilityUpgradeClick(this.inspectedFacility),
         ),
           g.add([this.facUpgBg, this.facUpgLabel, v]),
-          (this.facActionWrap = this.add.container(54, 580).setVisible(!1)),
+          (this.facActionWrap = this.add.container(54, 640).setVisible(!1)),
           (this.facActionBg = this.add.graphics()),
           (this.facActionLabel = this.add
             .text(216, 21, "", {
@@ -99177,7 +100147,7 @@ REROLL`,
               A("Ch\u1EA1m \u0111\u1EC3 xem th\u1EBB", "Tap to inspect"),
             );
         L.push(k, _);
-        for (let Q = 0; Q < 3; Q++) {
+        for (let Q = 0; Q < 5; Q++) {
           let it = 48 + Q * 152,
             at = this.add.graphics(),
             ct = this.add.image(it + 70, 538, "__DEFAULT"),
@@ -99201,6 +100171,7 @@ REROLL`,
               name: dt,
               lv: Ct,
               gray: ut,
+              hit: Mt,
               slotId: null,
             }));
         }
@@ -99524,6 +100495,7 @@ REROLL`,
           .zone(222, 20, 444, 40)
           .setInteractive({ useHandCursor: !0 });
         (gt.on("pointerdown", () => {
+          if (this.resetInFlight) return;
           if ((Tt(), Rt(), !this.resetConfirmPending)) {
             ((this.resetConfirmPending = !0), this.refreshAllUi());
             return;
@@ -99754,6 +100726,7 @@ REROLL`,
             (Tt(),
               Rt(),
               (this.state.tutorial.dismissed = !1),
+              (this.state.tutorial.tour = null),
               (this.reviewGuideActive = !0),
               this.closeModals(),
               this.refreshAllUi());
@@ -100412,7 +101385,7 @@ REROLL`,
             })
             .setOrigin(0.5),
           x = this.add
-            .zone(57, 25, 114, 50)
+            .zone(57, 25, 120, 56)
             .setInteractive({ useHandCursor: !0 });
         (x.on("pointerdown", () => {
           (Tt(), Rt(), this.finishPrologue());
@@ -100604,6 +101577,7 @@ REROLL`,
             Rt(),
             (this.state.tutorial.welcomed = !1),
             (this.state.tutorial.dismissed = !1),
+            (this.state.tutorial.tour = null),
             (this.reviewGuideActive = !0),
             (this.prologueIndex = 0),
             this.closeModals(),
@@ -100645,7 +101619,12 @@ REROLL`,
           (xt.on("pointerdown", () => {
             var gt;
             let pt = (gt = this.codexRows[st]) == null ? void 0 : gt.guideId;
-            pt && (Tt(), Rt(), this.tryShowFeatureGuide(pt, !0));
+            pt &&
+              (Tt(),
+              Rt(),
+              pt.startsWith("guide_fac_") && this.state.facilities?.[pt.slice(10)]?.unlocked
+                ? (this.closeModals(), this.startTour("room_" + pt.slice(10)))
+                : this.tryShowFeatureGuide(pt, !0));
           }),
             K.add([J, ot, xt]),
             this.codexModal.add([Y, X, W, K]),
@@ -100963,12 +101942,12 @@ REROLL`,
               String(g + 1),
             );
         (!this.state.stages.inbound.hasManager &&
-          this.state.cash >= ge.inbound &&
+          this.state.cash >= managerPrice(this.state, "inbound") &&
           r(
             "hire-receiving-cat",
             A(
-              `Thu\xEA m\xE8o t\u1EF1 nh\u1EADn h\xE0ng \xB7 ${mt(ge.inbound)}`,
-              `Hire receiving cat \xB7 ${mt(ge.inbound)}`,
+              `Thu\xEA m\xE8o t\u1EF1 nh\u1EADn h\xE0ng \xB7 ${mt(managerPrice(this.state, "inbound"))}`,
+              `Hire receiving cat \xB7 ${mt(managerPrice(this.state, "inbound"))}`,
             ),
             () => this.purchaseAutoCat("inbound", 270, 460),
           ),
@@ -101389,7 +102368,7 @@ REROLL`,
         );
         let i = ys(m, t);
         this.planStaffText.setText(
-          `\u{1F477} ${p.title}: ${h}/${Ne}  ${"\u25CF".repeat(h)}${"\u25CB".repeat(Ne - h)}`,
+          `\u{1F477} ${p.title}: ${h}/${Math.max(h, stationCap(m, t))}  ${"\u25CF".repeat(h)}${"\u25CB".repeat(Math.max(0, stationCap(m, t) - h))}${"\u{1F512}".repeat(Math.max(0, Ne - Math.max(h, stationCap(m, t))))}`,
         );
         let n =
           t === "inbound"
@@ -101431,7 +102410,14 @@ REROLL`,
                           `
 \u{1F512} Requires Hub Tier ${i.reqTier}`,
                         )
-                      : ""),
+                      : i.reason === "room"
+                        ? A(
+                            `
+\u{1F512} Ph\xF2ng c\u1EA5p ${i.roomTier - 1} ch\u1EC9 \u0111\u1EE7 ${h} qu\u1EA7y \xB7 n\xE2ng ${ce[t]} l\xEAn C\u1EA5p ${i.reqLevel} (ph\xF2ng c\u1EA5p ${i.roomTier})`,
+                            `
+\u{1F512} A tier-${i.roomTier - 1} room fits ${h} stations \xB7 raise ${ce[t]} to Lv.${i.reqLevel} (room tier ${i.roomTier})`,
+                          )
+                        : ""),
           ),
           this.drawPlanButton(
             this.planStaffBtn,
@@ -101824,10 +102810,67 @@ ${f}`,
       }
       makeGrayFilter(m) {
         m.enableFilters();
+        if (!m.filters?.internal?.addColorMatrix) return { active: false };
         let t = m.filters.internal.addColorMatrix();
         return (t.colorMatrix.grayscale(1), (t.active = !1), t);
       }
+      // Lay out 1..5 room-item cards across the 444px strip (y 492..640).
+      drawSlotCards(rows, ids) {
+        let n = Math.max(1, Math.min(rows.length, ids.length)),
+          gap = n > 3 ? 7 : 12,
+          w = (444 - (n - 1) * gap) / n,
+          small = n > 3;
+        rows.forEach((row, u) => {
+          let id = u < n ? (ids[u] ?? null) : null,
+            x = 48 + u * (w + gap),
+            cx = x + w / 2;
+          row.slotId = id;
+          row.frame.clear();
+          row.img.setVisible(!!id);
+          row.hit.setPosition(cx, 566);
+          row.hit.setSize(w, 150);
+          row.hit.input?.hitArea?.setSize?.(w, 150);
+          row.hit.input && (row.hit.input.enabled = !!id);
+          if (!id) {
+            (row.name.setText(""), row.lv.setText(""));
+            return;
+          }
+          let def = se[id],
+            lv = this.state.roomSlots?.[id] ?? 0,
+            own = lv > 0,
+            st = Ws(this.state, id),
+            waits = !own && st.reason === "tier";
+          row.frame.fillStyle(own ? 15793652 : waits ? 14540253 : 15854820, 1);
+          row.frame.fillRoundedRect(x, 492, w, 148, 12);
+          row.frame.lineStyle(own ? 2 : 1.4, own ? z.mintDark : z.outline, 1);
+          row.frame.strokeRoundedRect(x, 492, w, 148, 12);
+          row.img.setPosition(cx, 538);
+          this.fitImage(row.img, `item-${id}-${Math.max(1, lv)}`, Math.min(112, w - 12), small ? 70 : 80);
+          row.gray.active = !own;
+          row.img.setAlpha(own ? 1 : waits ? 0.32 : 0.55);
+          row.name
+            .setPosition(cx, 584)
+            .setFontSize(small ? "10px" : "11.5px")
+            .setWordWrapWidth(w - 8)
+            .setText(own ? def.names[lv - 1] : def.name)
+            .setColor(own ? z.ink : z.inkSub);
+          row.lv
+            .setPosition(cx, 626)
+            .setFontSize(small ? "10px" : "11.5px")
+            .setText(
+              own
+                ? small
+                  ? `${"\u2605".repeat(lv)}${"\u2606".repeat(def.maxLevel - lv)}`
+                  : `${A("C\u1EA5p", "Lv.")}${lv}/${def.maxLevel} ${"\u2605".repeat(lv)}${"\u2606".repeat(def.maxLevel - lv)}`
+                : waits
+                  ? A(`\u{1F512} Ph\xF2ng c\u1EA5p ${st.needTier}`, `\u{1F512} Room tier ${st.needTier}`)
+                  : A("Ch\u01B0a c\xF3", "Unowned"),
+            )
+            .setColor(own ? "#d97706" : z.inkSub);
+        });
+      }
       fitImage(m, t, l, p) {
+        if (this.roomGrid) t = this.roomGrid.fitArt(t);
         m.setTexture(this.textures.exists(t) ? t : "__DEFAULT");
         let h = Math.min(l / Math.max(1, m.width), p / Math.max(1, m.height));
         m.setScale(h);
@@ -101982,6 +103025,17 @@ Top visual form reached! \u{1F3C6}`,
                 !1,
                 A("\u0110\xC3 T\u1ED0I \u0110A", "MAXED"),
               )
+            : n.reason === "tier"
+              ? this.drawPlanButton(
+                  this.icBtn,
+                  320,
+                  56,
+                  !1,
+                  A(
+                    `\u{1F512} M\u1EDF khi ph\xF2ng l\xEAn c\u1EA5p ${n.needTier}`,
+                    `\u{1F512} Unlocks at room tier ${n.needTier}`,
+                  ),
+                )
             : n.reason === "locked"
               ? this.drawPlanButton(
                   this.icBtn,
@@ -102079,9 +103133,9 @@ Top visual form reached! \u{1F3C6}`,
           this.addModalCard(
             m,
             40,
-            118,
+            112,
             460,
-            692,
+            716,
             A("\u2699 C\xC0I \u0110\u1EB6T", "\u2699 SETTINGS"),
             () => this.closeModals(),
           ));
@@ -102220,7 +103274,17 @@ Top visual form reached! \u{1F3C6}`,
               t.push(v, y, x, T, b, S),
               this.settingsToggles.push({ key: u, knob: T, state: b }));
           }));
-        let bk = this.makePlanButton(58, 552, 424, 46, () => {
+        // In-frame Cloud Auth button inside Settings (RULES.md: no floating pill outside play frame).
+        let authBtn = this.makePlanButton(58, 552, 424, 46, () => {
+          (Tt(), Rt(), window.CatCloudAuth && window.CatCloudAuth.openModal());
+        });
+        this.settingsAuthBtn = authBtn;
+        window.CatCloudAuth &&
+          window.CatCloudAuth.onChange &&
+          window.CatCloudAuth.onChange(() => {
+            this.activeModal === "settings" && this.refreshSettings();
+          });
+        let bk = this.makePlanButton(58, 606, 424, 44, () => {
           (Tt(), Rt());
           let sb = document.getElementById("v42-save-btn");
           sb && sb.click();
@@ -102228,7 +103292,7 @@ Top visual form reached! \u{1F3C6}`,
         this.drawPlanButton(
           bk,
           424,
-          46,
+          44,
           !0,
           A(
             "\u{1F4BE} Sao l\u01B0u & Kh\xF4i ph\u1EE5c ti\u1EBFn \u0111\u1ED9",
@@ -102236,7 +103300,7 @@ Top visual form reached! \u{1F3C6}`,
           ),
           z.mint,
         );
-        let r = this.makePlanButton(58, 606, 424, 44, () => {
+        let r = this.makePlanButton(58, 658, 424, 42, () => {
           (Tt(),
             Rt(),
             (this.state.seenGuides = []),
@@ -102253,7 +103317,7 @@ Top visual form reached! \u{1F3C6}`,
         this.drawPlanButton(
           r,
           424,
-          44,
+          42,
           !0,
           A(
             "\u{1F4D6} Hi\u1EC7n l\u1EA1i c\xE1c h\u01B0\u1EDBng d\u1EABn t\xEDnh n\u0103ng",
@@ -102261,18 +103325,18 @@ Top visual form reached! \u{1F3C6}`,
           ),
           z.sky,
         );
-        let a = this.makePlanButton(58, 658, 424, 48, () =>
+        let a = this.makePlanButton(58, 708, 424, 46, () =>
           this.handleSettingsReset(),
         );
         ((this.settingsResetBtn = a),
           (this.settingsInfo = this.add
-            .text(270, 716, "", {
+            .text(270, 762, "", {
               ...l(11, !1, z.inkSub),
               align: "center",
               lineSpacing: 4,
             })
             .setOrigin(0.5, 0)),
-          t.push(bk.wrap, r.wrap, a.wrap, this.settingsInfo),
+          t.push(authBtn.wrap, bk.wrap, r.wrap, a.wrap, this.settingsInfo),
           m.add(t));
       }
       refreshSettings() {
@@ -102293,10 +103357,24 @@ Top visual form reached! \u{1F3C6}`,
               .setText(p ? A("B\u1EACT", "ON") : A("T\u1EAET", "OFF"))
               .setX(p ? 428 : 452));
         }),
+          this.settingsAuthBtn &&
+            (() => {
+              let st =
+                window.CatCloudAuth && window.CatCloudAuth.getStatus
+                  ? window.CatCloudAuth.getStatus()
+                  : { user: null, conflict: !1 };
+              let lbl = st.user
+                ? st.conflict
+                  ? A("\u26A0 Tài khoản Cloud · Cần tải lại", "\u26A0 Cloud Account · Reload Needed")
+                  : A("\u2601 Tài khoản: ", "\u2601 Account: ") + (st.user.displayName || st.user.username)
+                : A("\u2601 Đăng nhập · Lưu Cloud", "\u2601 Sign In · Cloud Save");
+              let col = st.user ? (st.conflict ? z.coral : z.mint) : z.amber;
+              this.drawPlanButton(this.settingsAuthBtn, 424, 46, !0, lbl, col);
+            })(),
           this.drawPlanButton(
             this.settingsResetBtn,
             424,
-            48,
+            46,
             !0,
             this.settingsResetPending
               ? A(
@@ -102322,10 +103400,17 @@ Audio, FX, and language settings are kept.`,
                   `Auto-saving continuously \xB7 ${Mi(this.state.totalDelivered)} delivered \xB7 ${mt(this.state.totalEarned)} total earned`,
                 ),
           ));
+        if (this.cloudResetFailed)
+          this.settingsInfo.setText(A(
+            "Chưa xoá được bản Cloud. Kiểm tra mạng rồi thử lại.",
+            "Could not clear the cloud save. Check your connection and try again.",
+          ));
       }
       handleSettingsReset() {
+        if (this.resetInFlight) return;
         if ((Tt(), !this.settingsResetPending)) {
           (Ut(),
+            (this.cloudResetFailed = !1),
             (this.settingsResetPending = !0),
             this.refreshSettings(),
             this.time.delayedCall(6e3, () => {
@@ -102337,11 +103422,41 @@ Audio, FX, and language settings are kept.`,
         }
         (Rt(), this.restartFromScratch());
       }
-      restartFromScratch() {
+      // Chỉ xoá bản trên máy sau khi Cloud xác nhận thành công.
+      async restartFromScratch() {
+        if (this.resetInFlight) return;
+        let auth = window.CatCloudAuth;
+        if (auth?.getUser?.() && typeof auth.resetCloudSave === "function") {
+          this.resetInFlight = !0;
+          let timer, cleared = !1;
+          try {
+            cleared = await Promise.race([
+              auth.resetCloudSave(),
+              new Promise((resolve) => { timer = setTimeout(() => resolve(!1), 6000); }),
+            ]);
+          } catch {
+            cleared = !1;
+          } finally {
+            clearTimeout(timer);
+            this.resetInFlight = !1;
+          }
+          if (cleared !== !0) {
+            Ut();
+            this.settingsResetPending = !1;
+            this.cloudResetFailed = !0;
+            if (this.activeModal === "settings") this.refreshSettings();
+            else this.spawnFloatingText(270, 400, A(
+              "Chưa xoá được bản Cloud. Kiểm tra mạng rồi thử lại.",
+              "Could not clear the cloud save. Check your connection and try again.",
+            ), "#d97706");
+            return;
+          }
+        }
         ec() && window.location.reload();
       }
       openModal(m) {
         if (m === "upgrades" && guidingShopHire(this.state)) this.upgradesTab = "stages";
+        if (m !== "none") this.queuedManualTap.clear();
         if (
           ((this.activeModal = m),
           (this.resetConfirmPending = !1),
@@ -102410,9 +103525,11 @@ Base reward: ${mt(t.cash)}${h}`,
           (this.spawnFloatingText(
             i.x,
             i.y - 20,
-            p.newLevel === 1
-              ? A(`\u0110\xE3 \u0111\u1EB7t ${n}!`, `Placed ${n}!`)
-              : A(`N\xE2ng l\xEAn ${n}!`, `Upgraded to ${n}!`),
+            p.newLevel === 1 && this.roomGrid
+              ? A("Đã đặt vào phòng. Mở Bố trí nếu muốn dời.", "Placed in the room. Open Layout to move it.")
+              : p.newLevel === 1
+                ? A(`\u0110\xE3 \u0111\u1EB7t ${n}!`, `Placed ${n}!`)
+                : A(`N\xE2ng l\xEAn ${n}!`, `Upgraded to ${n}!`),
             "#219158",
           ),
             p.bossLeveledUp &&
@@ -102427,8 +103544,11 @@ Base reward: ${mt(t.cash)}${h}`,
                 "#d97706",
               )),
             _t(this.state),
-            t || this.openItemCard(m, l),
-            this.playItemCardReveal(p.newLevel));
+            p.newLevel === 1 && this.roomGrid
+              ? (this.closeModals(),
+                this.goToHall(Ht.indexOf(h.room)))
+              : (t || this.openItemCard(m, l),
+                this.playItemCardReveal(p.newLevel)));
         } else Ut();
         this.refreshAllUi();
       }
@@ -102586,6 +103706,27 @@ Base reward: ${mt(t.cash)}${h}`,
         if (l.ok) {
           (Xt(), this.redrawWorldTierState(!0));
           let p = ms(l.newLevel);
+          if (l.isUnlock) {
+            // A new room: celebrate it, then the coach shows what it does (replaces its guide card).
+            sc(this.state, `guide_fac_${m}`);
+            this.closeModals();
+            const e = this.hallImgs[m];
+            (e.setAlpha(0.25),
+              this.tweens.add({ targets: e, alpha: 1, duration: 650, ease: "Sine.easeOut" }),
+              this.goToHall(Ht.indexOf(m)),
+              this.time.delayedCall(560, () => {
+                const s = yt.facilityCenters[m];
+                (this.juice.celebrate(
+                  this.worldContainer.x + s.x * this.worldScale,
+                  this.worldContainer.y + s.y * this.worldScale,
+                  16098851,
+                  22,
+                ),
+                  this.decorCelebration.show(catUnlockCelebration(m), e.texture.key, !0, () =>
+                    this.startTour(`room_${m}`),
+                  ));
+              }));
+          }
           if (!l.isUnlock && p > t) {
             let n = p;
             this.closeModals();
@@ -102616,9 +103757,7 @@ Base reward: ${mt(t.cash)}${h}`,
                   `${ne[m].shortName} C\u1EA5p ${l.newLevel}!`,
                   `${ne[m].shortName} Lv.${l.newLevel}!`,
                 );
-          (this.spawnFloatingText(h.x, h.y - 38, i, "#219158"),
-            _t(this.state),
-            l.isUnlock && this.tryShowFeatureGuide(`guide_fac_${m}`));
+          (this.spawnFloatingText(h.x, h.y - 38, i, "#219158"), _t(this.state));
         } else Ut();
         this.refreshAllUi();
       }
@@ -102691,6 +103830,21 @@ Base reward: ${mt(t.cash)}${h}`,
           Gu(this.state) > 0 &&
           (Xt(), _t(this.state), this.refreshAllUi());
       }
+      checkSpeedupAd() {
+        let { ready, waitSec, left } = speedupAdsStatus(this.state);
+        if (ready) return !0;
+        let pt = yt.roomCenters.dispatch, limit = SPEEDUP_ADS_PER_DAY;
+        Ut();
+        this.spawnFloatingText(
+          pt.x,
+          pt.y - 48,
+          left
+            ? A(`QC giảm giờ: chờ ${waitSec} giây`, `Speed-up ad ready in ${waitSec}s`)
+            : A(`Hết lượt giảm giờ hôm nay (${limit}/${limit})`, `No speed-ups left today (${limit}/${limit})`),
+          "#d97706",
+        );
+        return !1;
+      }
       async handleContractSlotClick(m) {
         if ((Tt(), m < 2)) {
           let l = this.state.contracts[m];
@@ -102700,6 +103854,7 @@ Base reward: ${mt(t.cash)}${h}`,
             return;
           }
           if (l && l.isTimed && !l.completed && is()) {
+            if (!this.checkSpeedupAd()) return;
             Rt();
             let ok = await Wh(
               A(
@@ -102707,7 +103862,7 @@ Base reward: ${mt(t.cash)}${h}`,
                 "Speed up contract (-1h)",
               ),
             );
-            if (ok && this.state.contracts[m] === l && !l.completed) {
+            if (ok && this.state.contracts[m] === l && !l.completed && consumeSpeedupAd(this.state)) {
               l.rewardedHours = (l.rewardedHours || 0) + 1;
               l.progress = Math.min(l.targetParcels, l.progress + 3600);
               if (l.progress >= l.targetParcels) l.completed = !0;
@@ -102738,6 +103893,7 @@ Base reward: ${mt(t.cash)}${h}`,
             return;
           }
           if (bc.isTimed && !bc.completed && is()) {
+            if (!this.checkSpeedupAd()) return;
             Rt();
             let ok = await Wh(
               A(
@@ -102745,7 +103901,7 @@ Base reward: ${mt(t.cash)}${h}`,
                 "Speed up VIP contract (-1h)",
               ),
             );
-            if (ok && this.state.bonusContract === bc && !bc.completed) {
+            if (ok && this.state.bonusContract === bc && !bc.completed && consumeSpeedupAd(this.state)) {
               bc.rewardedHours = (bc.rewardedHours || 0) + 1;
               bc.progress = Math.min(bc.targetParcels, bc.progress + 3600);
               if (bc.progress >= bc.targetParcels) bc.completed = !0;
@@ -102814,6 +103970,7 @@ Base reward: ${mt(t.cash)}${h}`,
             Ut();
             return;
           }
+          if (!this.checkSpeedupAd()) return;
           Rt();
           let ok = await Wh(
             A(
@@ -102821,7 +103978,7 @@ Base reward: ${mt(t.cash)}${h}`,
               "Speed up order (-1h)",
             ),
           );
-          if (ok && this.state.activeOrder === ao && !ao.completed) {
+          if (ok && this.state.activeOrder === ao && !ao.completed && consumeSpeedupAd(this.state)) {
             ao.rewardedHours = (ao.rewardedHours || 0) + 1;
             ao.progress = Math.min(ao.targetParcels, ao.progress + 3600);
             if (ao.progress >= ao.targetParcels) ao.completed = !0;
@@ -103557,7 +104714,7 @@ Base reward: ${mt(t.cash)}${h}`,
               let j = this.state.stages[q];
               return (
                 fs(this.state, q, this.buyMode).canAfford ||
-                (!j.hasManager && this.state.cash >= ge[q])
+                (!j.hasManager && this.state.cash >= managerPrice(this.state, q))
               );
             }) ||
             ae.some((q) => ds(this.state, q).allowed) ||
@@ -103582,7 +104739,7 @@ Base reward: ${mt(t.cash)}${h}`,
             ta.some((q) => nr(this.state, q).allowed),
           gt = U.completed || B.some((q) => q.unlocked && !q.claimed),
           pt = Vt.some(
-            (q) => !this.state.stages[q].hasManager && this.state.cash >= ge[q],
+            (q) => !this.state.stages[q].hasManager && this.state.cash >= managerPrice(this.state, q),
           ),
           ht = null;
         y ||
@@ -103671,7 +104828,7 @@ Base reward: ${mt(t.cash)}${h}`,
                     null && lt.readyToPromote
                 ),
               ),
-              Z.manualBtn.setVisible(!et.hasManager),
+              Z.manualBtn.setVisible(!et.hasManager || window.WarehouseJournal?.managerPaused?.(this.state,q)===true),
               !et.hasManager)
             ) {
               let vt = z.sky,
@@ -103843,14 +105000,14 @@ ${mt(et.cost)}`,
                 this.tutorialCtaBg.strokeRoundedRect(0, 0, 196, 34, 10),
                 this.tutorialCtaLabel.setText(Pt.ctaText),
                 this.tutorialCtaLabel.setY(17),
-                this.tutorialSkipWrap.setVisible(!1),
-                this.tutorialCoach.setPosition(32, 336))
+                this.tutorialSkipWrap.setVisible(!!Pt.tour && !Pt.ctaRun),
+                this.tutorialCoach.setPosition(32, Pt.coachY ?? 336))
               : (this.tutorialWhyText.setVisible(!0),
                 this.tutorialWhyText.setY(84),
                 this.tutorialWhyText.setFontSize("13px"),
                 this.tutorialCtaWrap.setVisible(!1),
                 this.tutorialSkipWrap.setVisible(!0),
-                this.tutorialCoach.setPosition(32, 98)))
+                this.tutorialCoach.setPosition(32, Pt.coachY ?? 98)))
           : this.tutorialCoach.setVisible(!1);
         let kt = this.pageCenterY();
         if (
@@ -104156,11 +105313,11 @@ ${vt}`,
                     )),
             ));
           let it = xn(q);
-          for (let ct = 0; ct < 2; ct++) {
+          for (let ct = 0; ct < 4; ct++) {
             let ut = this.facSlotRows[ct],
               dt = it[ct] ?? null;
             ut.slotId = dt;
-            let Ct = 398 + ct * 60;
+            let Ct = 398 + ct * 46;
             if ((ut.bg.clear(), ut.btnBg.clear(), !dt)) {
               (ut.title.setVisible(!1),
                 ut.sub.setVisible(!1),
@@ -104175,9 +105332,9 @@ ${vt}`,
             let Et = se[dt],
               Mt = Ws(this.state, dt);
             (ut.bg.fillStyle(Mt.level > 0 ? 15793652 : 16774888, 1),
-              ut.bg.fillRoundedRect(54, Ct, 432, 52, 11),
+              ut.bg.fillRoundedRect(54, Ct, 432, 42, 11),
               ut.bg.lineStyle(1.6, z.outline, 1),
-              ut.bg.strokeRoundedRect(54, Ct, 432, 52, 11),
+              ut.bg.strokeRoundedRect(54, Ct, 432, 42, 11),
               ut.title.setText(
                 A(
                   `${Et.name} (C\u1EA5p ${Mt.level}/${Mt.maxLevel})`,
@@ -104193,11 +105350,13 @@ ${vt}`,
             let Lt =
               Mt.reason === "max" ? z.amber : Mt.allowed ? z.mint : z.creamDark;
             (ut.btnBg.fillStyle(Lt, 1),
-              ut.btnBg.fillRoundedRect(0, 0, 118, 38, 9),
+              ut.btnBg.fillRoundedRect(0, 0, 118, 34, 9),
               ut.btnBg.lineStyle(1.5, z.outline, 1),
-              ut.btnBg.strokeRoundedRect(0, 0, 118, 38, 9),
+              ut.btnBg.strokeRoundedRect(0, 0, 118, 34, 9),
               ut.btnLabel.setText(
-                Mt.reason === "locked"
+                Mt.reason === "tier"
+                  ? A(`\u{1F512} Ph\xF2ng c\u1EA5p ${Mt.needTier}`, `\u{1F512} Room tier ${Mt.needTier}`)
+                  : Mt.reason === "locked"
                   ? A("Kh\xF3a", "Locked")
                   : Mt.reason === "max"
                     ? A("T\u1ED0I \u0110A", "MAX")
@@ -104342,35 +105501,7 @@ ${j.hasManager ? "\u{1F916} Auto Cat operating" : "\u270B Manual operation"}`,
               ),
               dt.cap.setColor(Mt ? "#d97706" : z.inkSub));
           }
-          let vt = xn(q);
-          for (let ut = 0; ut < 3; ut++) {
-            let dt = this.stationSlotRows[ut],
-              Ct = vt[ut] ?? null;
-            dt.slotId = Ct;
-            let Et = 48 + ut * 152;
-            if ((dt.frame.clear(), dt.img.setVisible(!!Ct), !Ct)) {
-              (dt.name.setText(""), dt.lv.setText(""));
-              continue;
-            }
-            let Mt = se[Ct],
-              Lt = ((e = this.state.roomSlots) == null ? void 0 : e[Ct]) ?? 0,
-              Ft = Lt > 0;
-            (dt.frame.fillStyle(Ft ? 15793652 : 15854820, 1),
-              dt.frame.fillRoundedRect(Et, 492, 140, 148, 12),
-              dt.frame.lineStyle(Ft ? 2 : 1.4, Ft ? z.mintDark : z.outline, 1),
-              dt.frame.strokeRoundedRect(Et, 492, 140, 148, 12),
-              this.fitImage(dt.img, `item-${Ct}-${Math.max(1, Lt)}`, 112, 80),
-              (dt.gray.active = !Ft),
-              dt.img.setAlpha(Ft ? 1 : 0.55),
-              dt.name.setText(Ft ? Mt.names[Lt - 1] : Mt.name),
-              dt.name.setColor(Ft ? z.ink : z.inkSub),
-              dt.lv.setText(
-                Ft
-                  ? `${A("C\u1EA5p", "Lv.")}${Lt}/${Mt.maxLevel} ${"\u2605".repeat(Lt)}${"\u2606".repeat(Mt.maxLevel - Lt)}`
-                  : A("Ch\u01B0a c\xF3", "Unowned"),
-              ),
-              dt.lv.setColor(Ft ? "#d97706" : z.inkSub));
-          }
+          this.drawSlotCards(this.stationSlotRows, xn(q));
           let $ = xi(this.state).dock.contracts,
             Q = this.stationNextGfx;
           if (
@@ -104660,7 +105791,7 @@ ${j.hasManager ? "\u{1F916} Auto Cat operating" : "\u270B Manual operation"}`,
                 Z.completed
                   ? A("NH\u1EACN TH\u01AF\u1EDENG!", "CLAIM!")
                   : is()
-                    ? A("\u25B6 -1 GI\u1EDC (QC)", "\u25B6 -1H (AD)")
+                    ? speedupAdLabel(this.state)
                     : `${Math.floor(vt * 100)}%`,
               ),
                 this.orderActiveBtnLabel.setColor(
@@ -105017,7 +106148,7 @@ OFFER`,
                     ? `${A("Nh\u1EADn", "Claim")}
 ${mt(et.rewardCash)}`
                     : et.isTimed && is()
-                      ? `${A("\u25B6 -1 GI\u1EDC (QC)", "\u25B6 -1H (AD)")}
+                      ? `${speedupAdLabel(this.state)}
 ${Math.floor(tt * 100)}%`
                       : `${Math.floor(tt * 100)}%`,
                 ),
@@ -105207,35 +106338,7 @@ ${A("M\xE8o", "Cats")}: ${tt}`,
               14,
               7,
             ));
-          let vt = xn("power_plant");
-          for (let it = 0; it < 3; it++) {
-            let at = this.powerSlotRows[it],
-              ct = vt[it] ?? null;
-            at.slotId = ct;
-            let ut = 48 + it * 152;
-            if ((at.frame.clear(), at.img.setVisible(!!ct), !ct)) {
-              (at.name.setText(""), at.lv.setText(""));
-              continue;
-            }
-            let dt = se[ct],
-              Ct = ((a = this.state.roomSlots) == null ? void 0 : a[ct]) ?? 0,
-              Et = Ct > 0;
-            (at.frame.fillStyle(Et ? 15793652 : 15854820, 1),
-              at.frame.fillRoundedRect(ut, 492, 140, 148, 12),
-              at.frame.lineStyle(Et ? 2 : 1.4, Et ? z.mintDark : z.outline, 1),
-              at.frame.strokeRoundedRect(ut, 492, 140, 148, 12),
-              this.fitImage(at.img, `item-${ct}-${Math.max(1, Ct)}`, 112, 80),
-              (at.gray.active = !Et),
-              at.img.setAlpha(Et ? 1 : 0.55),
-              at.name.setText(Et ? dt.names[Ct - 1] : dt.name),
-              at.name.setColor(Et ? z.ink : z.inkSub),
-              at.lv.setText(
-                Et
-                  ? `${A("C\u1EA5p", "Lv.")}${Ct}/${dt.maxLevel} ${"\u2605".repeat(Ct)}${"\u2606".repeat(dt.maxLevel - Ct)}`
-                  : A("Ch\u01B0a c\xF3", "Unowned"),
-              ),
-              at.lv.setColor(Et ? "#d97706" : z.inkSub));
-          }
+          this.drawSlotCards(this.powerSlotRows, xn("power_plant"));
           let $ = this.powerNextGfx;
           if (
             ($.clear(),
@@ -105851,9 +106954,9 @@ ${Math.ceil(et.cooldownRemaining)}${A("g", "s")}`),
                     q.btnLabel.setText(
                       A(
                         `C\u1EA7n thu\xEA T\u1EF1 \u0111\u1ED9ng
-(${mt(ge[q.id])})`,
+(${mt(managerPrice(this.state, q.id))})`,
                         `Hire Auto Cat
-(${mt(ge[q.id])})`,
+(${mt(managerPrice(this.state, q.id))})`,
                       ),
                     ),
                     q.btnLabel.setColor(z.inkSub)),
@@ -106030,7 +107133,14 @@ GUIDE`,
     );
   }
   async function Da() {
-    (Ua(), await zh(), ld("game-container"));
+    Ua();
+    await zh();
+    try {
+      let ready = window.CatServerClock?.ready;
+      if (typeof ready?.then === "function")
+        await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 2000))]);
+    } catch {}
+    ld("game-container");
   }
   document.readyState !== "loading"
     ? Da()

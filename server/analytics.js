@@ -9,4 +9,23 @@ console.table(db.prepare(`
          sum(claims) AS daily_claims
   FROM activity GROUP BY day ORDER BY day DESC LIMIT 30
 `).all());
+// Include today and the previous 13 days in GMT+7.
+const since = new Date(Date.now() + 25200000 - 13 * 86400000).toISOString().slice(0, 10);
+let events = [];
+try {
+  events = require('./db').funnelSince(since, db);
+} catch (error) {
+  // The table appears the first time the upgraded server starts.
+  console.log('Chưa có bảng phễu: hãy khởi động máy chủ bản mới một lần rồi chạy lại.');
+}
 db.close();
+
+console.log('Phễu 14 ngày gần nhất');
+for (const [day, rows] of Object.entries(Object.groupBy(events, row => row.day))) {
+  console.log(day);
+  const sessions = rows.find(row => row.name === 'session_start')?.count;
+  for (const { name, count } of rows) {
+    const ratio = sessions ? ` (${(100 * count / sessions).toFixed(1)}%)` : '';
+    console.log(`  ${name}: ${count}${ratio}`);
+  }
+}

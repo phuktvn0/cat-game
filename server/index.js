@@ -1,5 +1,7 @@
 require('dotenv').config();
 
+const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -7,17 +9,66 @@ const cookieParser = require('cookie-parser');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('./db');
+const { staticCompression, setHeaders, safeFile } = require('./static');
 
 const PORT = Number(process.env.PORT) || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-cat-warehouse-secret-change-in-production';
 const DB_PATH = process.env.DB_PATH || './data/cat_warehouse.sqlite';
 const COOKIE_NAME = 'cat_wh_token';
 const TOKEN_TTL = '30d';
 
-if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || JWT_SECRET.length < 32 || JWT_SECRET.startsWith('doi-chuoi-'))) {
-  throw new Error('Cần cấu hình JWT_SECRET riêng, ít nhất 32 ký tự.');
+// Only development may persist a generated signing key.
+function loadJwtSecret() {
+  const weak = value => !value || value.trim().length < 32 ||
+    value.trim() === 'dev-cat-warehouse-secret-change-in-production' || value.trim().startsWith('doi-chuoi-');
+  if (!weak(process.env.JWT_SECRET)) return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Cần cấu hình JWT_SECRET riêng, ít nhất 32 ký tự.');
+  }
+
+  const dir = path.dirname(path.resolve(DB_PATH));
+  const file = path.join(dir, '.jwt-secret');
+  fs.mkdirSync(dir, { recursive: true });
+  if (!fs.existsSync(file)) {
+    const secret = crypto.randomBytes(48).toString('hex');
+    try {
+      fs.writeFileSync(file, secret, { mode: 0o600, flag: 'wx' });
+      console.warn('Đã tự sinh JWT secret cho môi trường phát triển và lưu vào .jwt-secret.');
+      return secret;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
+  const secret = fs.readFileSync(file, 'utf8').trim();
+  if (weak(secret)) throw new Error('Khóa trong .jwt-secret không đủ mạnh.');
+  return secret;
 }
+
+// Validate release settings once, before serving requests.
+const production = process.env.NODE_ENV === 'production';
+const publisher = process.env.ADSENSE_PUBLISHER_ID || '';
+const adsPublisherId = /^(ca-)?pub-\d{10,}$/.test(publisher) ? publisher.replace(/^pub-/, 'ca-pub-') : '';
+const adsTestMode = ['1', 'true'].includes(process.env.ADS_TEST_MODE);
+const email = process.env.CONTACT_EMAIL || '';
+const contactEmail = /^[^\s@<>]+@[^\s@<>.]+(?:\.[^\s@<>.]+)+$/.test(email) ? email : '';
+if (publisher && !adsPublisherId) console.warn('ADSENSE_PUBLISHER_ID không hợp lệ.');
+if (email && !contactEmail) console.warn('CONTACT_EMAIL không hợp lệ.');
+if (production) {
+  if (!adsPublisherId) console.warn('Thiếu ADSENSE_PUBLISHER_ID.');
+  if (!contactEmail) console.warn('Thiếu CONTACT_EMAIL.');
+  if (adsTestMode) console.warn('ADS_TEST_MODE đang bật.');
+}
+const runtimeConfig = JSON.stringify({
+  adsPublisherId, adsTestMode, contactEmail, env: production ? 'production' : 'development'
+}).replaceAll('<', '\\u003c');
+
+const JWT_SECRET = loadJwtSecret();
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
 const app = express();
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
@@ -34,29 +85,40 @@ if (process.env.CORS_ORIGIN) {
 app.use(cookieParser());
 app.use(express.json({ limit: '4mb' }));
 
-// Simple in-memory rate limiter for auth routes
-const authAttempts = new Map();
-function authRateLimit(req, res, next) {
-  const ip = req.ip || 'unknown';
-  const now = Date.now();
-  const entry = authAttempts.get(ip) || { count: 0, resetAt: now + 60_000 };
-  if (now > entry.resetAt) {
-    entry.count = 0;
-    entry.resetAt = now + 60_000;
-  }
-  entry.count += 1;
-  authAttempts.set(ip, entry);
-  if (entry.count > 30) {
-    return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau 1 phút.' });
-  }
-  next();
+// Each limiter owns its counters and expires idle keys.
+function createRateLimit({ windowMs, max, keyOf }) {
+  const attempts = new Map();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of attempts) {
+      if (entry.resetAt <= now) attempts.delete(key);
+    }
+  }, windowMs).unref();
+
+  return (req, res, next) => {
+    const key = keyOf(req);
+    const now = Date.now();
+    let entry = attempts.get(key);
+    if (!entry || entry.resetAt <= now) {
+      entry = { count: 0, resetAt: now + windowMs };
+      attempts.set(key, entry);
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau 1 phút.' });
+    }
+    next();
+  };
 }
+
+const authRateLimit = createRateLimit({ windowMs: 60_000, max: 30, keyOf: req => req.ip || 'unknown' });
+const saveRateLimit = createRateLimit({ windowMs: 60_000, max: 30, keyOf: req => req.user.id });
 
 function signToken(user) {
   return jwt.sign(
-    { uid: user.id, username: user.username },
+    { uid: user.id, username: user.username, tv: user.token_version },
     JWT_SECRET,
-    { expiresIn: TOKEN_TTL }
+    { algorithm: 'HS256', expiresIn: TOKEN_TTL }
   );
 }
 
@@ -80,14 +142,29 @@ function getTokenFromRequest(req) {
   return null;
 }
 
+// Legacy tokens belong to version zero.
+function tokenUser(token) {
+  let payload;
+  try {
+    payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+  } catch (_) {
+    return null;
+  }
+  const user = db.findUserById(payload.uid);
+  if (!user) return undefined;
+  return (payload.tv ?? 0) === user.token_version ? user : null;
+}
+
 function requireAuth(req, res, next) {
   const token = getTokenFromRequest(req);
   if (!token) {
     return res.status(401).json({ error: 'Chưa đăng nhập.' });
   }
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    const user = db.findUserById(payload.uid);
+    const user = tokenUser(token);
+    if (user === null) {
+      return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn.' });
+    }
     if (!user) {
       return res.status(401).json({ error: 'Tài khoản không tồn tại.' });
     }
@@ -280,12 +357,8 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
     }
 
     const user = db.findUserByUsername(rawUser);
-    if (!user) {
-      return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' });
-    }
-
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) {
+    const valid = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
+    if (!user || !valid || db.findUserById(user.id)?.token_version !== user.token_version) {
       return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' });
     }
 
@@ -313,8 +386,55 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
   }
 });
 
+// Change password and issue a replacement session.
+app.post('/api/auth/password', requireAuth, authRateLimit, async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 72) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải từ 6 đến 72 ký tự.' });
+    }
+    const user = req.user;
+    if (typeof currentPassword !== 'string' || !await bcrypt.compare(currentPassword, db.getPasswordHash(user.id))) {
+      return res.status(401).json({ error: 'Mật khẩu hiện tại không đúng.' });
+    }
+    const hash = await bcrypt.hash(newPassword, 10);
+    const version = db.changePassword(user.id, hash, user.token_version);
+    if (version === null) return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn.' });
+    const token = signToken({ ...user, token_version: version });
+    setAuthCookie(res, token);
+    res.json({ ok: true, token, serverNow: Date.now() });
+  } catch (err) {
+    console.error('[password]', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi đổi mật khẩu.' });
+  }
+});
+
+// Delete the account only if its session is still current.
+app.delete('/api/auth/account', requireAuth, authRateLimit, async (req, res) => {
+  try {
+    const password = req.body?.password;
+    const user = req.user;
+    if (typeof password !== 'string' || !await bcrypt.compare(password, db.getPasswordHash(user.id))) {
+      return res.status(401).json({ error: 'Mật khẩu không đúng.' });
+    }
+    if (!db.deleteUser(user.id, user.token_version)) {
+      return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn.' });
+    }
+    res.clearCookie(COOKIE_NAME);
+    res.json({ ok: true, serverNow: Date.now() });
+  } catch (err) {
+    console.error('[account]', err);
+    res.status(500).json({ error: 'Lỗi máy chủ khi xoá tài khoản.' });
+  }
+});
+
 // 5. Logout
 app.post('/api/auth/logout', (req, res) => {
+  if (req.body?.all === true) {
+    const token = getTokenFromRequest(req);
+    const user = token && tokenUser(token);
+    if (user) db.bumpTokenVersion(user.id);
+  }
   res.clearCookie(COOKIE_NAME);
   res.json({ ok: true, serverNow: Date.now() });
 });
@@ -327,8 +447,7 @@ app.get('/api/auth/me', (req, res) => {
     return res.json({ authenticated: false, user: null, serverNow: now });
   }
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    const user = db.findUserById(payload.uid);
+    const user = tokenUser(token);
     if (!user) {
       return res.json({ authenticated: false, user: null, serverNow: now });
     }
@@ -375,7 +494,7 @@ app.get('/api/save', requireAuth, (req, res) => {
 });
 
 // 8. Save Cloud Progress (with server-time anti-cheat validation)
-app.put('/api/save', requireAuth, (req, res) => {
+app.put('/api/save', requireAuth, saveRateLimit, (req, res) => {
   try {
     const rawSave = req.body && req.body.save;
     if (!rawSave) {
@@ -422,26 +541,85 @@ app.put('/api/save', requireAuth, (req, res) => {
   }
 });
 
-// Serve static unbuilt frontend files
+// Reset cloud progress without deleting activity.
+app.delete('/api/save', requireAuth, saveRateLimit, (req, res) => {
+  db.deleteSave(req.user.id);
+  res.json({ ok: true, serverNow: Date.now() });
+});
+
+// Anonymous daily funnel counters.
+const funnelEvents = new Set([
+  'session_start', 'prologue_done', 'tutorial_done', 'first_manager', 'first_prestige',
+  ...Array.from({ length: 5 }, (_, i) => 'tutorial_step_' + (i + 1)),
+  ...Array.from({ length: 30 }, (_, i) => 'quest_' + (i + 1)),
+  'tier_2', 'tier_3', 'tier_4', 'tier_5', 'ad_request', 'ad_complete', 'ad_cancel',
+  'return_d1', 'return_d3', 'return_d7', 'return_d30', 'pwa_install'
+]);
+const eventRateLimit = createRateLimit({ windowMs: 60_000, max: 120, keyOf: req => req.ip || 'unknown' });
+app.post('/api/event', eventRateLimit, (req, res) => {
+  const name = req.body?.name;
+  if (!funnelEvents.has(name)) return res.status(400).json({ error: 'Sự kiện không hợp lệ.' });
+  db.countEvent(new Date(Date.now() + 25200000).toISOString().slice(0, 10), name);
+  res.status(204).end();
+});
+
+// Serve release configuration before static files.
 const publicDir = path.join(__dirname, '..', 'public');
+app.get('/js/runtime-config.js', (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('application/javascript');
+  res.send(`window.CAT_RUNTIME_CONFIG = Object.freeze(${runtimeConfig});`);
+});
+
+app.get('/ads.txt', (req, res) => {
+  res.set('Cache-Control', 'no-cache').type('text/plain');
+  if (!adsPublisherId) return res.status(404).send('ads.txt chưa được cấu hình');
+  res.send(`google.com, ${adsPublisherId.slice(3)}, DIRECT, f08c47fec0942fa0\n`);
+});
+
+const contactHtml = contactEmail
+  ? contactEmail.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+  : 'chưa cấu hình (đặt CONTACT_EMAIL trong .env)';
+for (const page of ['privacy.html', 'about.html', 'licenses.html']) {
+  app.get('/' + page, async (req, res, next) => {
+    const file = path.join(publicDir, page);
+    try {
+      if (!await safeFile(publicDir, file)) return next();
+      const html = await fs.promises.readFile(file, 'utf8');
+      res.set('Cache-Control', 'no-cache').type('text/html');
+      res.send(html.replaceAll('{{CONTACT_EMAIL}}', () => contactHtml));
+    } catch (error) {
+      next(error.code === 'ENOENT' ? undefined : error);
+    }
+  });
+}
+
+app.use(staticCompression(publicDir));
 app.use(express.static(publicDir, {
   etag: true,
-  maxAge: 0
+  setHeaders
 }));
 
 // Fallback to index.html
-app.get('*', (req, res) => {
+app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API endpoint không tồn tại.' });
   }
-  res.sendFile(path.join(publicDir, 'index.html'));
+  // A missing asset must fail loudly instead of answering 200 with the game page.
+  if (path.extname(req.path)) return res.sendStatus(404);
+  res.set('Cache-Control', 'no-cache');
+  const file = path.join(publicDir, 'index.html');
+  safeFile(publicDir, file).then(safe => {
+    if (!safe) return res.sendStatus(404);
+    res.sendFile(file);
+  }).catch(next);
 });
 
 async function start() {
   await db.initDb(DB_PATH);
   app.listen(PORT, () => {
     console.log(`\n🐱 Đế Chế Kho Vận V5.3 Server đang chạy tại: http://localhost:${PORT}`);
-    console.log(`   - API Thời gian thực (chống hack giờ): http://localhost:${PORT}/api/time`);
+    console.log(`   - API giờ máy chủ: http://localhost:${PORT}/api/time`);
     console.log(`   - API Tài khoản & Cloud Save:          http://localhost:${PORT}/api/auth/me\n`);
   });
 }

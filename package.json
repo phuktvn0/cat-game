@@ -1,12 +1,14 @@
 {
   "name": "cat-warehouse-tycoon-server",
   "version": "5.3.0",
-  "description": "Đế Chế Kho Vận — Ông Trùm Kho Hàng Mèo (Full-stack Web Game + Auth + Cloud Save + Server Real-Time Anti-Cheat)",
+  "description": "Đế Chế Kho Vận — Ông Trùm Kho Hàng Mèo (web game + tài khoản + lưu cloud + giờ đồng bộ máy chủ)",
   "main": "server/index.js",
   "scripts": {
     "dev": "nodemon --watch server --watch public/js/auth-cloud.js --watch public/js/server-clock.js --watch public/js/ads-config.js server/index.js",
     "start": "node server/index.js",
-    "analytics": "node server/analytics.js"
+    "analytics": "node server/analytics.js",
+    "test": "node tools/run-tests.cjs",
+    "check:release": "node tools/check-release.cjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

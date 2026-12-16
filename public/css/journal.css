@@ -1,30 +1,77 @@
-/* Reserve a row outside the Phaser play area, including short screens. */
-#app { padding-top: calc(env(safe-area-inset-top) + 44px); }
-#cat-auth-pill, #journal-open {
-  position: fixed; top: calc(env(safe-area-inset-top) + 5px);
-  height: 34px; max-width: 47vw; width: min(145px, 47vw); justify-content: center; border-radius: 17px; padding: 0 12px;
-  font: 700 12px system-ui; box-sizing: border-box; z-index: 9000;
-}
-#cat-auth-pill { left: auto; right: calc(50% + 4px); transform: none; }
-#cat-auth-pill .lbl { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-#journal-open { left: calc(50% + 4px); background: #17584e; color: white; border: 1px solid #134437; }
+/* Warehouse Journal & 7-Day Login Event Frame
+ * RULE (RULES.md): Never place any UI element or padding strip outside the game play frame.
+ */
+
 #journal {
-  width: min(440px, 94vw); max-height: 85dvh; border: 2px solid #734932;
-  border-radius: 22px; background: #fff9eb; color: #442e26; padding: 0;
-  font: 14px/1.45 system-ui; box-shadow: 0 16px 55px #41241245; overscroll-behavior: contain;
+  width: min(440px, 92vw);
+  max-height: 84dvh;
+  border: 3px solid #5c3d2e;
+  border-radius: 22px;
+  background: #fff9eb;
+  color: #442e26;
+  padding: 0;
+  font: 14px/1.45 system-ui, -apple-system, sans-serif;
+  box-shadow: 0 16px 55px #41241255, inset 0 0 0 2px #f5e1be;
+  overscroll-behavior: contain;
 }
-#journal::backdrop { background: #2b19148c; }
-#journal header { position: sticky; top: 0; padding: 14px; background: #fff2d7; border-bottom: 1px solid #e5c6a1; }
+#journal::backdrop,
+#login-event-dialog::backdrop {
+  background: rgba(43, 25, 20, 0.62);
+  backdrop-filter: blur(2px);
+}
+#journal header {
+  position: sticky;
+  top: 0;
+  padding: 14px;
+  background: linear-gradient(180deg, #ffe8ba 0%, #fff2d7 100%);
+  border-bottom: 2px solid #d9b485;
+  z-index: 2;
+}
 #journal h2, #journal h3, #journal p { margin: 0 0 7px; }
-#journal h2 { font-size: 19px; }
-#journal h3 { font-size: 15px; }
+#journal h2 { font-size: 18px; color: #4a2d1d; }
+#journal h3 { font-size: 14.5px; color: #5c3d2e; }
 #journal main { padding: 14px; }
-#journal article { border: 1px solid #ebd3ae; border-radius: 14px; padding: 12px; margin-bottom: 10px; background: white; }
-#journal nav, #journal .line { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+#journal article {
+  border: 1.5px solid #e5c69c;
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #fffdf8;
+}
+#journal nav, #journal .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
 #journal nav button { flex: 1; padding: 6px 2px; }
-#journal button { font: 700 13px system-ui; min-height: 36px; border: none; color: #4f372a; border-radius: 10px; background: #f5dfbb; padding: 7px 10px; cursor: pointer; }
-#journal button[aria-pressed=true], #journal button.action { background: #176458; color: white; }
-#journal button:disabled { color: #75593b; background: #f0e9dd; cursor: default; }
+#journal button {
+  font: 700 13px system-ui, -apple-system, sans-serif;
+  min-height: 36px;
+  border: 1.5px solid #5c3d2e;
+  color: #4f372a;
+  border-radius: 10px;
+  background: #f5dfbb;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+#journal button[aria-pressed=true],
+#journal button.action {
+  background: #176458;
+  color: #ffffff;
+}
+#journal button.event-cta {
+  background: linear-gradient(180deg, #ffd46b 0%, #f0a12b 100%);
+  color: #4a2915;
+  width: 100%;
+  margin-top: 8px;
+}
+#journal button:disabled {
+  color: #7d6247;
+  background: #efe6d8;
+  border-color: #c8b295;
+  cursor: default;
+}
 #journal .focus { background: #fff0d0; border-color: #dc9b46; }
 #journal progress { display: block; width: 100%; height: 14px; accent-color: #197861; margin: 5px 0; }
 #journal small { font-size: 12px; color: #755540; }
@@ -33,7 +80,275 @@
 #journal output { display: block; color: #17584e; font-weight: 700; }
 #journal output:not(:empty) { margin-top: 8px; }
 #journal .days { display: flex; gap: 4px; margin: 10px 0; }
-#journal .days b { flex: 1; padding: 7px 0; text-align: center; border-radius: 8px; background: #f5e5c9; }
-#journal .days .done { background: #d3eddd; color: #17584e; }
+#journal .days b { flex: 1; padding: 7px 0; text-align: center; border-radius: 8px; background: #f5e5c9; border: 1px solid #d9be95; }
+#journal .days .done { background: #d3eddd; color: #17584e; border-color: #77b796; }
 
 #journal .line + .line { margin-top: 5px; }
+
+#journal .forecast { background: #f5faf5; border-color: #b9d3c5; }
+#journal .forecast-title { display: flex; align-items: center; gap: 6px; }
+#journal .forecast-title img { width: 80px; height: 64px; flex: 0 0 80px; }
+#journal .forecast-row { border-top: 1px solid #cfe1d6; padding-top: 6px; margin-top: 7px; }
+#journal .forecast-row strong { font-variant-numeric: tabular-nums; text-align: right; }
+#journal .dispatch-board { background: #fff7eb; border-color: #dec4a3; }
+#journal .dispatch-board .forecast-row { border-color: #ebd7bd; }
+#journal .dispatch-board details { border-top: 1px solid #ebd7bd; margin-top: 9px; padding-top: 7px; }
+#journal .dispatch-board summary { cursor: pointer; color: #17584e; padding: 4px; font-weight: 700; }
+#journal .dispatch-policy { display: flex; align-items: center; gap: 6px; padding: 8px 0 2px; }
+#journal .dispatch-policy img { width: 48px; height: 42px; flex-shrink: 0; }
+#journal .dispatch-policy small { display: block; margin-top: 4px; }
+
+#journal .buffer-beacon [data-buffer] { margin-block:.32rem .55rem; }
+#journal .buffer-beacon progress { margin:.19rem 0; accent-color:#26856e; }
+#journal .buffer-beacon [data-level="near"] progress { accent-color:#b6790d; }
+#journal .buffer-beacon [data-level="full"] progress { accent-color:#b64236; }
+
+#journal .fleet-comparison { margin:.7rem 0; padding:.45rem; background:#fff7e5; color:#302514; border-radius:.55rem; }
+#journal .fleet-comparison h4 { margin:0 0 .22rem; }
+#journal .fleet-comparison label { font-size:.83rem; }
+#journal .fleet-comparison select { padding:.3rem; max-width:100%; font:inherit; }
+#journal .fleet-comparison ol { list-style:none; margin:.2rem 0; padding:0; }
+#journal .fleet-comparison li + li { border-top:1px solid #e0cda6; }
+
+#journal .throughput-chart { background:#f4fcf7; }
+#journal .throughput-chart ol { list-style:none; padding:0; margin:.6rem 0; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.28rem; }
+#journal .throughput-chart li { min-width:0; text-align:center; font-size:.77rem; font-variant-numeric:tabular-nums; }
+#journal .throughput-chart li strong { display:block; overflow-wrap:anywhere; }
+#journal .throughput-chart .flow-bar { height:3.4rem; background:linear-gradient(to top,#16745e var(--fill),#dfefe7 var(--fill)); border-radius:.24rem; margin:.18rem 0; }
+#journal .throughput-chart p { margin:.35rem 0 0; }
+
+#journal .depot-controls {display:flex;align-items:center;gap:.45rem; margin:.23rem 0;}
+#journal .depot-controls img {width:36px;height:33px;}
+#journal .depot-controls button {min-height:34px;padding:.2rem .55rem;}
+
+#journal .stock-reserve {display:flex;gap:.45rem;align-items:center;margin-top:.35rem;padding:.34rem 0;border-top:1px dashed #e6c79f;}
+#journal .stock-reserve img {width:48px;height:40px;flex:0 0 48px;}
+#journal .stock-reserve small {display:block;margin-top:.2rem;}
+
+#journal .hall-shortcuts {display:flex;gap:.45rem;align-items:center;border-top:1px solid #ead6a6;margin-top:.55rem;padding-top:.45rem;}
+#journal .hall-shortcuts img {width:46px;height:47px;flex:0 0 46px;}
+#journal .hall-shortcut-buttons {display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.16rem;}
+#journal .hall-shortcut-buttons button {padding:.24rem .49rem;min-height:32px;}
+
+#journal .order-ticket {background:#fff7ed;}
+#journal .order-ticket span {font-size:.82rem;}
+
+#journal .shop-sign[data-shop-paused="true"] {background:#fff0eb;border-color:#d99b85;}
+#journal .shop-sign[data-shop-paused="true"] h3 {color:#823c2a;}
+
+#journal .receipt-export {display:flex;align-items:center;gap:.4rem;margin:.3rem 0;}
+#journal .receipt-export img {width:43px;height:36px;}
+
+#journal .parcel-goal {background:#f3faef;}
+#journal .goal-actions {display:flex;gap:.3rem;flex-wrap:wrap;}
+#journal .goal-actions button {padding:.25rem .5rem;min-height:31px;}
+
+#journal .truck-key {margin-top:.12rem;}
+#journal .truck-key img {width:33px;height:29px;}
+
+#journal .road-quota {display:flex;gap:.45rem;align-items:center;margin-top:.35rem;padding:.34rem 0;border-top:1px dashed #e6c79f;}
+#journal .road-quota img {width:48px;height:40px;flex:0 0 48px;}
+#journal .road-quota small {display:block;margin-top:.2rem;}
+
+#journal .receipt-filter {display:flex;align-items:center;gap:.42rem;margin:.38rem 0;}
+#journal .receipt-filter img {width:43px;height:36px;flex:0 0 43px;}
+#journal .receipt-filter select {font:inherit;padding:.2rem;max-width:40vw;}
+#journal .receipt-filter small {display:block;margin-top:.18rem;}
+
+#journal .load-streak {background:#fff6e1;border-color:#d8c385;}
+#journal .load-streak p {font-variant-numeric:tabular-nums;}
+
+#journal .stage-switcher [data-switch] {border-top:1px solid #e5dbc8;padding:.25rem 0;display:grid;grid-template-columns:1fr auto;gap:.38rem;}
+#journal .stage-switcher [data-paused="true"] strong {color:#a04a33}
+#journal .stage-switcher button {padding:.24rem .42rem;min-height:32px}
+
+#journal .lot-picker {display:flex;gap:.4rem;align-items:center;padding:.45rem 0;border-top:1px solid #edddbe}
+#journal .lot-picker img {width:44px;height:36px;flex:0 0 44px;}
+#journal .lot-picker select {font:inherit;max-width:44vw;padding:.2rem;}
+#journal .lot-picker small {display:block;}
+
+#journal .cleanup-shift[data-cleanup="running"] {background:#fff4df;border-color:#e1bf76}
+#journal .cleanup-shift[data-cleanup="done"] {background:#edf8ee;border-color:#bad8b9}
+#journal [data-cleanup-hint] {color:#8b4524;font-size:.81rem;}
+
+/* ============================================================================
+ * Khung Sự Kiện Đăng Nhập 7 Ngày — Hand-Drawn Mockup Artwork + Interactive Overlay
+ * Fits cleanly inside the 540x960 play frame (RULES.md).
+ * ============================================================================ */
+#login-event-dialog {
+  width: min(440px, 92vw, calc(88dvh * 0.75));
+  max-height: 90dvh;
+  padding: 0;
+  margin: auto;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgba(40, 22, 10, 0.58);
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.le-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  user-select: none;
+}
+
+.le-art-bg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* Interactive hitbox over the hand-drawn wooden cat-ear X button */
+.le-art-close {
+  position: absolute;
+  left: 82.5%;
+  top: 24.4%;
+  width: 8.2%;
+  height: 6.2%;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.le-art-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Interactive overlay cards aligned over Days 1–6 on the artwork */
+.le-art-slot {
+  position: absolute;
+  width: 19.1%;
+  height: 14.1%;
+  border-radius: 12px;
+  box-sizing: border-box;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.le-art-slot.is-today {
+  box-shadow: 0 0 0 2.5px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.65);
+  background: rgba(255, 244, 196, 0.14);
+}
+
+.le-art-slot.is-done {
+  box-shadow: inset 0 0 0 2px #22a06b;
+  background: rgba(34, 160, 107, 0.14);
+}
+.le-art-slot.is-done::after {
+  content: '✓';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #22a06b;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Day 7 Grand Supply golden banner overlay */
+.le-art-day7 {
+  left: 19.2%;
+  top: 66.2%;
+  width: 61.6%;
+  height: 17.0%;
+  border-radius: 14px;
+  padding-bottom: 4px;
+}
+
+.le-art-val {
+  background: rgba(255, 250, 238, 0.92);
+  border: 1px solid #b58454;
+  border-radius: 999px;
+  padding: 1px 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #3f2616;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(74, 45, 29, 0.18);
+}
+
+.le-art-val7 {
+  font-size: 11px;
+  padding: 2px 9px;
+  background: rgba(255, 250, 230, 0.94);
+  border-color: #9c5b14;
+  color: #17584e;
+}
+
+/* Interactive hitbox over the green NHẬN QUÀ button */
+.le-art-claim {
+  position: absolute;
+  left: 34.4%;
+  top: 84.8%;
+  width: 31.2%;
+  height: 8.2%;
+  border-radius: 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.le-art-claim.is-ready:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.le-art-claim.is-ready:active {
+  transform: translateY(1.5px);
+}
+.le-art-claim.is-claimed {
+  background: linear-gradient(180deg, #d7cbb8 0%, #bfb09a 100%);
+  border: 2.5px solid #5c3d2e;
+  align-items: center;
+  cursor: default;
+}
+.le-art-claim-sub {
+  position: absolute;
+  top: -10px;
+  right: -12px;
+  background: #f59e0b;
+  color: #fffef6;
+  border: 1.5px solid #5c3d2e;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 900;
+  box-shadow: 0 1.5px 0 #5c3d2e;
+  white-space: nowrap;
+}
+.le-art-claimed-lbl {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #5a4434;
+  letter-spacing: 0.4px;
+}
+
+.le-art-msg {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 93.8%;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #176458;
+  text-shadow: 0 1px 0 rgba(255, 250, 238, 0.9);
+  pointer-events: none;
+}

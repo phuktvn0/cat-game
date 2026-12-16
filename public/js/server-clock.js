@@ -1,8 +1,4 @@
-/**
- * Server-Authoritative Real-Time Clock & Anti-Clock-Cheat Guard (V5.3)
- * Anchors Date.now() & new Date() to the server's UTC clock via monotonic performance.now()
- * so advancing the device's system clock has ZERO effect on orders, contracts, or offline earnings.
- */
+// Đồng bộ giờ phía máy khách để giữ bộ đếm ổn định khi đồng hồ máy lệch.
 (function () {
   var NativeDate = window.Date;
   var nativeNow = NativeDate.now.bind(NativeDate);
@@ -22,52 +18,34 @@
   }
 
   function applyServerTime(serverNowMs) {
-    if (typeof serverNowMs !== 'number' || !isFinite(serverNowMs) || serverNowMs < 1700000000000) {
-      return;
-    }
     var pNow = perfNow();
     serverBaseMs = serverNowMs - pNow;
     synced = true;
     lastDriftMs = nativeNow() - serverNowMs;
     if (Math.abs(lastDriftMs) > 120000) {
       tamperDetected = true;
-      console.warn('[Anti-Cheat] Phát hiện lệch đồng hồ hệ thống:', Math.round(lastDriftMs / 1000), 'giây. Đang dùng giờ chuẩn từ máy chủ.');
+      console.warn('[Clock] Đồng hồ máy lệch ' + Math.round(lastDriftMs / 1000) + ' giây so với máy chủ, đang dùng giờ máy chủ.');
     } else {
       tamperDetected = false;
     }
   }
 
-  // Initial synchronous bootstrap fetch (runs before game-engine boots so offline calculation uses server time!)
-  try {
-    if (typeof XMLHttpRequest !== 'undefined' && /^https?:$/i.test(location.protocol)) {
-      var xhr = new XMLHttpRequest();
-      xhr.open('GET', '/api/time?_=' + nativeNow(), false);
-      xhr.send(null);
-      if (xhr.status >= 200 && xhr.status < 300) {
-        var parsed = JSON.parse(xhr.responseText);
-        if (parsed && typeof parsed.serverNow === 'number') {
-          applyServerTime(parsed.serverNow);
+  function clampSave() {
+    // Clamp localStorage savedAt if device clock was pushed forward earlier
+    try {
+      var saveKey = 'logistics_empire_save_v1';
+      var raw = localStorage.getItem(saveKey);
+      if (raw) {
+        var st = JSON.parse(raw);
+        var now = trustedNow();
+        if (synced && st && (st.lastSavedAt > now + 5000 || st.savedAt > now + 5000)) {
+          st.lastSavedAt = now;
+          st.savedAt = now;
+          localStorage.setItem(saveKey, JSON.stringify(st));
         }
       }
-    }
-  } catch (e) {
-    // Offline fallback: still uses monotonic performance.now() from initial boot time
+    } catch (_) {}
   }
-
-  // Clamp localStorage savedAt if device clock was pushed forward earlier
-  try {
-    var saveKey = 'logistics_empire_save_v1';
-    var raw = localStorage.getItem(saveKey);
-    if (raw) {
-      var st = JSON.parse(raw);
-      var now = trustedNow();
-      if (synced && st && (st.lastSavedAt > now + 5000 || st.savedAt > now + 5000)) {
-        st.lastSavedAt = now;
-        st.savedAt = now;
-        localStorage.setItem(saveKey, JSON.stringify(st));
-      }
-    }
-  } catch (_) {}
 
   // Override Date so all game timers & offline calculations use server-anchored monotonic time
   function GuardedDate() {
@@ -88,20 +66,34 @@
   GuardedDate.parse = NativeDate.parse;
   window.Date = GuardedDate;
 
-  // Periodic async re-sync every 60s and whenever tab regains focus
-  function syncAsync() {
-    if (!/^https?:$/i.test(location.protocol)) return Promise.resolve(false);
-    return fetch('/api/time?_=' + nativeNow(), { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && typeof d.serverNow === 'number') {
-          applyServerTime(d.serverNow);
-          return true;
-        }
-        return false;
-      })
-      .catch(function () { return false; });
+  // Chỉ nhận kết quả của lần đồng bộ mới nhất.
+  var requestId = 0;
+  async function syncAsync() {
+    if (!/^https?:$/.test(location.protocol)) return false;
+    var id = ++requestId;
+    try {
+      var response = await fetch('/api/time?_=' + nativeNow(), { cache: 'no-store' });
+      var data = response.ok && await response.json();
+      if (id !== requestId || !Number.isFinite(data.serverNow) || data.serverNow < 1700000000000) return false;
+      applyServerTime(data.serverNow);
+      return true;
+    } catch (_) { return false; }
   }
+
+  var ready = new Promise(function(resolve) {
+    if (!/^https?:$/.test(location.protocol)) return resolve();
+    var waiting = true;
+    var timer = setTimeout(function() {
+      waiting = false;
+      resolve();
+    }, 1500);
+    syncAsync().then(function(ok) {
+      clearTimeout(timer);
+      // Trả lời đến muộn vẫn chỉnh giờ, nhưng không sửa bản lưu nữa vì game đã đọc nó.
+      if (ok && waiting) clampSave();
+      resolve();
+    });
+  });
 
   setInterval(syncAsync, 60000);
   document.addEventListener('visibilitychange', function () {
@@ -109,6 +101,7 @@
   });
 
   window.CatServerClock = {
+    ready: ready,
     now: trustedNow,
     isSynced: function () { return synced; },
     isTamperDetected: function () { return tamperDetected; },

@@ -1,7 +1,12 @@
 node_modules/
 .env
 data/*.sqlite
+data/.jwt-secret
 data/*.sqlite-*
 *.log
 .DS_Store
 .codegraph/
+
+/art-work/
+*.blend1
+__pycache__/

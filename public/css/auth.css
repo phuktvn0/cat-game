@@ -1,43 +1,13 @@
-/* Auth & Cloud Save UI (Mobile-first 9:16 portrait compatible) */
-#cat-auth-pill {
-  position: fixed;
-  top: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 9000;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1.5px solid #5c3d2e;
-  background: rgba(255, 248, 235, 0.94);
-  color: #3b261b;
-  font-family: system-ui, -apple-system, sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-  transition: transform 0.12s ease;
-}
-#cat-auth-pill:active {
-  transform: scale(0.96);
-}
-#cat-auth-pill .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f59e0b;
-}
-#cat-auth-pill.logged-in .dot {
-  background: #22c55e;
-}
+/* Auth & Cloud Save UI — Synced with Figma "Logistics Empire - Kho Mèo art"
+ * RULE (RULES.md): No floating pill outside the play frame. Opened from Settings.
+ */
 
 #cat-auth-backdrop {
   position: fixed;
   inset: 0;
   z-index: 99990;
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(43, 25, 20, 0.66);
+  backdrop-filter: blur(2px);
   display: none;
   align-items: center;
   justify-content: center;
@@ -49,55 +19,85 @@
 }
 
 .cat-auth-card {
+  position: relative;
   width: 100%;
-  max-width: 360px;
+  max-width: min(372px, 90vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  container-type: inline-size;
   background: #fff8eb;
-  border: 3px solid #5c3d2e;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  border: 4px solid #6b4226;
+  border-radius: 24px;
+  padding: 12px 18px 18px;
+  box-shadow:
+    0 18px 46px rgba(43, 24, 12, 0.5),
+    inset 0 0 0 3px #f3d7a7;
   color: #3b261b;
+  box-sizing: border-box;
 }
-.cat-auth-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
+
+.cat-auth-mascot {
+  display: block;
+  margin: auto;
+  width: 52px;
+  border-radius: 50%;
 }
+
+.cat-auth-ribbon {
+  margin: 4px 0 12px;
+  background: linear-gradient(180deg, #f6be58 0%, #d8832c 100%);
+  border: 2.5px solid #5c3d2e;
+  border-radius: 13px;
+  padding: 6px 12px;
+  text-align: center;
+  box-shadow: 0 3px 0 #5c3d2e, inset 0 2px 0 #ffe9ad;
+}
+
 .cat-auth-title {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fffaf0;
+  text-shadow: 0 1.5px 0 #5c3d2e, 1px 0 0 #5c3d2e, -1px 0 0 #5c3d2e;
 }
+
 .cat-auth-close {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  border: 2px solid #5c3d2e;
-  background: #fb7185;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2.5px solid #5c3d2e;
+  background: linear-gradient(180deg, #fb7185 0%, #dc3e57 100%);
   color: #fff;
   font-weight: 900;
   cursor: pointer;
+  box-shadow: 0 3px 0 #5c3d2e;
+  display: grid;
+  place-items: center;
 }
+
 .cat-auth-tabs {
   display: flex;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .cat-auth-tab {
   flex: 1;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 2px solid #5c3d2e;
-  background: #fef3c7;
-  color: #3b261b;
+  background: #f8e5c2;
+  color: #4a2d1d;
   font-weight: 800;
   font-size: 12.5px;
   cursor: pointer;
 }
 .cat-auth-tab.active {
-  background: #0284c7;
+  background: #176458;
   color: #fff;
 }
+
 .cat-auth-field {
   margin-bottom: 10px;
 }
@@ -112,29 +112,37 @@
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 2px solid #d6bfa5;
-  background: #fff;
+  background: #fffdf8;
   font-size: 13.5px;
   color: #3b261b;
   outline: none;
 }
 .cat-auth-field input:focus {
-  border-color: #0284c7;
+  border-color: #176458;
 }
+
 .cat-auth-btn {
   width: 100%;
-  padding: 11px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
   border: 2px solid #5c3d2e;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   margin-top: 6px;
+  box-shadow: 0 2.5px 0 #5c3d2e;
 }
+.cat-auth-btn:active { transform: translateY(1px); }
 .cat-auth-btn.primary {
-  background: #22c55e;
+  background: linear-gradient(180deg, #4cd37b 0%, #249e54 100%);
   color: #fff;
+  text-shadow: 0 1px 0 rgba(22, 74, 41, 0.55);
+}
+.cat-auth-btn.event {
+  background: linear-gradient(180deg, #ffd46b 0%, #f0a12b 100%);
+  color: #4a2915;
 }
 .cat-auth-btn.secondary {
   background: #fef3c7;
@@ -144,6 +152,7 @@
   background: #fee2e2;
   color: #b91c1c;
 }
+
 .cat-auth-msg {
   font-size: 12px;
   font-weight: 700;
@@ -153,6 +162,7 @@
 }
 .cat-auth-msg.err { color: #dc2626; }
 .cat-auth-msg.ok { color: #16a34a; }
+
 .cat-auth-status-box {
   background: #fef3c7;
   border: 1.5px solid #d6bfa5;
@@ -160,5 +170,49 @@
   padding: 12px;
   font-size: 12px;
   line-height: 1.55;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+}
+
+.cat-auth-card button { min-height: 44px; }
+.cat-auth-card button:disabled { cursor: wait; opacity: .6; }
+.cat-auth-card details {
+  margin-top: 14px;
+  border-top: 1px solid #d6bfa5;
+  font-size: 13px;
+}
+.cat-auth-card summary {
+  padding: 14px 0;
+  cursor: pointer;
+  font-weight: 800;
+}
+.cat-auth-card details .cat-auth-field { margin-top: 12px; }
+.cat-auth-note, .cat-auth-btn.link {
+  margin: 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #785a46;
+  text-align: center;
+}
+.cat-auth-btn.link {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+}
+.cat-auth-saves {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cat-auth-saves > div {
+  background: #fef3c7;
+  border: 1px solid #d6bfa5;
+  border-radius: 12px;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@container (width < 316px) {
+  .cat-auth-saves { grid-template-columns: 1fr; }
 }

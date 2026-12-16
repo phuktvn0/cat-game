@@ -1,8 +1,8 @@
 /**
  * Auth & Cloud Save Client (V5.3)
- * - Login / Register / Guest play
+ * - Login / Register / Guest play (opened from in-game Settings; no outside-frame pill)
  * - Auto-syncs localStorage("logistics_empire_save_v1") with /api/save every 20s & on tab hide
- * - Displays server-time anti-cheat status
+ * - Displays server clock status
  */
 (function () {
   var SAVE_KEY = 'logistics_empire_save_v1';
@@ -15,27 +15,69 @@
     syncing: false
   };
 
+  var listeners = [];
   // Keep each open tab on its own base revision until a successful push or pull.
   var linkKey = SAVE_KEY + '.cloud';
   var revision = null;
   var conflict = false;
   var pulling = false;
-  var authenticating = false;
+  var busy = false;
+  var sessionExpired = false;
+  var sessionToken = getToken();
+  var syncBlockedUntil = 0;
+  // True while the comparison screen was opened by choice, not by a real conflict.
+  var peeking = false;
+  var beforeKey = SAVE_KEY + '.beforePull';
+
+  function L(vi, en) {
+    return window.__V46_BRIDGE__?.language?.() === 'en' ? en : vi;
+  }
+
+  function esc(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  // Notify registered UI listeners (e.g. in-game Settings modal) when auth state changes.
+  function notifyChange() {
+    var status = getStatus();
+    listeners.forEach(function (fn) {
+      try { fn(status); } catch (_) {}
+    });
+  }
+
+  // Return current Cloud Auth snapshot for HUD/Settings rendering.
+  function getStatus() {
+    return {
+      user: state.user,
+      conflict: conflict,
+      sessionExpired: sessionExpired,
+      lastSyncedAt: state.lastSyncedAt
+    };
+  }
+
   function remember(value) {
+    localStorage.setItem(linkKey, JSON.stringify({ userId: state.user.id, revision: value }));
     revision = value;
     conflict = false;
-    localStorage.setItem(linkKey, JSON.stringify({ userId: state.user.id, revision: value }));
   }
+
   function markConflict() {
     conflict = true;
-    updatePill();
-    setMsg('Bản Cloud đã thay đổi. Hãy tải bản mới nhất.', true);
+    notifyChange();
+    refreshConflict();
+  }
+
+  function refreshConflict() {
+    if (state.user && conflict && !state.syncing && !busy && !pulling &&
+        backdrop.classList.contains('open') && !el('choices')) renderModal();
   }
 
   function getToken() {
     try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; }
   }
   function setToken(t) {
+    sessionToken = t;
     try {
       if (t) localStorage.setItem(TOKEN_KEY, t);
       else localStorage.removeItem(TOKEN_KEY);
@@ -47,18 +89,25 @@
     var headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     var tok = getToken();
     if (tok) headers['Authorization'] = 'Bearer ' + tok;
-    return fetch(url, Object.assign({ credentials: 'include' }, opts, { headers: headers }))
+    // A dead connection must not leave the dialog locked: give up after 15 seconds.
+    var signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined;
+    return fetch(url, Object.assign({ credentials: 'include', signal: signal }, opts, { headers: headers }))
+      .catch(function (error) {
+        throw new Error(error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+          ? L('Máy chủ không phản hồi. Hãy thử lại sau.', 'The server did not respond. Try again later.')
+          : L('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.', 'Cannot reach the server. Check your connection and try again.'));
+      })
       .then(function (res) {
         return res.json().catch(function () { return {}; }).then(function (data) {
-          if (!res.ok) throw Object.assign(new Error(data.error || ('HTTP ' + res.status)), { status: res.status });
+          if (!res.ok) throw Object.assign(new Error(data.error || (L('Lỗi HTTP ', 'HTTP error ') + res.status)), { status: res.status });
           return data;
         });
       });
   }
 
-  function readLocalSave() {
+  function readLocalSave(key) {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(key || SAVE_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch (_) {
       return null;
@@ -74,40 +123,39 @@
   }
 
   function fmtTime(ms) {
-    if (!ms) return 'Chưa đồng bộ';
+    if (!ms) return L('Chưa đồng bộ', 'Never synced');
     var d = new Date(ms);
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
   }
 
-  // Build floating pill & modal DOM
-  var pill = document.createElement('button');
-  pill.id = 'cat-auth-pill';
-  pill.type = 'button';
-  pill.innerHTML = '<span class="dot"></span><span class="lbl">Đăng nhập · Lưu Cloud</span>';
-  document.body.appendChild(pill);
-
+  // Modal DOM only — no floating pill outside the game play frame (RULES.md)
   var backdrop = document.createElement('div');
   backdrop.id = 'cat-auth-backdrop';
   backdrop.innerHTML = '<div class="cat-auth-card" id="cat-auth-card"></div>';
+  // Prevent pointer/touch/wheel events on the auth modal from leaking through to the Phaser canvas.
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'wheel'].forEach(function (type) {
+    backdrop.addEventListener(type, function (e) { e.stopPropagation(); }, { passive: true });
+  });
   document.body.appendChild(backdrop);
 
-  function updatePill() {
-    if (state.user) {
-      pill.classList.add('logged-in');
-      pill.querySelector('.lbl').textContent = conflict ? '⚠ Tải lại Cloud' : '☁ ' + (state.user.displayName || state.user.username);
-    } else {
-      pill.classList.remove('logged-in');
-      pill.querySelector('.lbl').textContent = '☁ Đăng nhập';
-    }
-  }
-
   function openModal() {
+    if (busy || pulling) return;
     renderModal();
     backdrop.classList.add('open');
   }
 
   function closeModal() {
     backdrop.classList.remove('open');
+    el('auth-card').innerHTML = '';
+    if (peeking) {
+      peeking = false;
+      // Nothing was out of sync: the player only looked at the two saves.
+      if (state.user && conflict && revision !== null) {
+        conflict = false;
+        notifyChange();
+      }
+    }
+    window.__V46_BRIDGE__ && window.__V46_BRIDGE__.protectJournalTap && window.__V46_BRIDGE__.protectJournalTap();
   }
 
   function setMsg(text, isErr) {
@@ -117,20 +165,27 @@
     el.className = 'cat-auth-msg ' + (text ? (isErr ? 'err' : 'ok') : '');
   }
 
-  function syncUp(force) {
-    if (conflict) {
+  function syncUp(force, internal) {
+    if (Date.now() < syncBlockedUntil || conflict || (busy && !internal)) return Promise.resolve(false);
+    if (!state.user || state.syncing || pulling || revision === null) return Promise.resolve(false);
+    if (!window.__V46_BRIDGE__) {
+      setMsg(localError().message, true);
+      return Promise.resolve(false);
+    }
+    if (sessionToken !== getToken()) {
       markConflict();
       return Promise.resolve(false);
     }
-    if (!state.user || state.syncing || pulling || revision === null) return Promise.resolve(false);
-    if (!window.__V46_BRIDGE__) return Promise.resolve(false);
     if (force && !window.__V46_BRIDGE__.saveLocal()) {
       markConflict();
       return Promise.resolve(false);
     }
     var raw = '';
     try { raw = localStorage.getItem(SAVE_KEY) || ''; } catch (_) {}
-    if (!raw) return Promise.resolve(false);
+    if (!raw) {
+      setMsg(localError().message, true);
+      return Promise.resolve(false);
+    }
     var h = quickHash(raw);
     if (!force && h === state.lastUploadedHash) return Promise.resolve(false);
 
@@ -144,206 +199,448 @@
       body: JSON.stringify({ save: parsed, userId: state.user.id, baseRevision: revision })
     })
       .then(function (data) {
+        if (conflict || sessionToken !== getToken()) throw sessionChanged();
         remember(data.updatedAt);
         state.lastUploadedHash = h;
         state.lastSyncedAt = data.updatedAt || Date.now();
-        updatePill();
-        if (backdrop.classList.contains('open')) renderModal();
+        notifyChange();
+        if (el('time')) el('time').textContent = fmtTime(state.lastSyncedAt);
         return true;
       })
       .catch(function (error) {
-        if (error.status === 409 || error.status === 401) markConflict();
+        if (error.status === 401) handleSessionExpired();
+        else if (error.status === 409) markConflict();
         else setMsg(error.message, true);
         return false;
       })
-      .finally(function () { state.syncing = false; });
+      .finally(function () { state.syncing = false; refreshConflict(); });
   }
 
-  function pullCloudAndReload() {
-    if (state.syncing || pulling) return Promise.reject(new Error('Đang đồng bộ, vui lòng thử lại.'));
-    pulling = true;
+  function handleSessionExpired() {
+    sessionExpired = true;
+    clearSession();
+    if (backdrop.classList.contains('open')) renderModal();
+  }
+
+  function clearSession(deleted) {
+    setToken('');
+    state.user = null;
+    state.mode = 'login';
     revision = null;
-    return apiFetch('/api/save', { method: 'GET' }).then(function (res) {
-      if (res.userId !== state.user.id) throw new Error('Tài khoản đã thay đổi. Hãy tải lại trang.');
-      if (res && res.save) {
-        if (!window.__V46_BRIDGE__?.validSave(res.save)) throw new Error('Bản Cloud không tương thích, đã giữ tiến độ trên máy.');
-        var previous = localStorage.getItem(SAVE_KEY);
-        if (previous) localStorage.setItem(SAVE_KEY + '.beforePull', previous);
-        localStorage.removeItem(SAVE_KEY + '.staged');
-        localStorage.setItem(SAVE_KEY, JSON.stringify(res.save));
-        localStorage.setItem(SAVE_KEY + '.backup', JSON.stringify(res.save));
-        remember(res.updatedAt);
-        revision = null;
-        location.reload();
-      } else {
-        pulling = false;
-        remember(0);
-        // Brand-new cloud account: upload current guest progress immediately
-        return syncUp(true).then(function () {
-          closeModal();
-        });
-      }
-    }).catch(function (error) {
-      markConflict();
-      throw error;
-    }).finally(function () { pulling = false; });
+    conflict = false;
+    state.lastSyncedAt = null;
+    state.lastUploadedHash = '';
+    if (deleted) localStorage.removeItem(linkKey);
+    notifyChange();
   }
 
-  function renderModal() {
-    var card = document.getElementById('cat-auth-card');
-    var clockSynced = window.CatServerClock && window.CatServerClock.isSynced();
-    var clockBadge = clockSynced
-      ? '🛡 Giờ chuẩn máy chủ: Đang bật (chống hack giờ)'
-      : '⏱ Giờ cục bộ (offline)';
+  function sessionChanged() {
+    return new Error(L('Tài khoản đã thay đổi. Hãy tải lại trang.', 'Account changed. Reload the page.'));
+  }
 
-    if (state.user) {
-      card.innerHTML =
-        '<div class="cat-auth-head">' +
-          '<div class="cat-auth-title">☁ Tài Khoản & Lưu Trữ</div>' +
-          '<button class="cat-auth-close" id="cat-auth-close">✕</button>' +
-        '</div>' +
-        '<div class="cat-auth-status-box">' +
-          '<div><b>Người chơi:</b> ' + String(state.user.displayName || state.user.username).replace(/</g, '&lt;') + ' (<code>@' + String(state.user.username).replace(/</g, '&lt;') + '</code>)</div>' +
-          '<div><b>Đồng bộ gần nhất:</b> ' + fmtTime(state.lastSyncedAt) + '</div>' +
-          '<div>' + clockBadge + '</div>' +
-        '</div>' +
-        '<div class="cat-auth-msg" id="cat-auth-msg"></div>' +
-        '<button class="cat-auth-btn primary" id="cat-sync-now">☁ Lưu Lên Server Ngay</button>' +
-        '<button class="cat-auth-btn secondary" id="cat-pull-now">⬇ Tải Bản Lưu Mới Nhất Từ Server</button>' +
-        '<button class="cat-auth-btn danger" id="cat-logout-btn">Đăng Xuất</button>';
+  // DELETE has no userId parameter. Never send it with another tab's token.
+  async function deleteSave() {
+    if (sessionToken !== getToken()) throw sessionChanged();
+    await apiFetch('/api/save', { method: 'DELETE' });
+    if (sessionToken !== getToken()) throw sessionChanged();
+  }
 
-      document.getElementById('cat-auth-close').onclick = closeModal;
-      document.getElementById('cat-sync-now').onclick = function () {
-        setMsg('Đang lưu lên server...', false);
-        syncUp(true).then(function (ok) {
-          if (ok) setMsg('✅ Đã lưu tiến độ lên máy chủ!', false);
-        });
-      };
-      document.getElementById('cat-pull-now').onclick = function () {
-        if (!confirm('Thay tiến độ trên máy bằng bản Cloud? Bản cũ sẽ được sao lưu trên máy.')) return;
-        setMsg('Đang tải tiến độ từ server...', false);
-        pullCloudAndReload().catch(function (e) { setMsg(e.message, true); });
-      };
-      document.getElementById('cat-logout-btn').onclick = function () {
-        if (state.syncing || pulling) return;
-        syncUp(true).then(function (ok) {
-          if (!ok && !confirm('Chưa lưu được lên Cloud. Vẫn đăng xuất?')) return;
-          revision = null;
-          apiFetch('/api/auth/logout', { method: 'POST' }).catch(function () {}).finally(function () {
-            setToken('');
-            state.user = null;
-            updatePill();
-            closeModal();
-          });
-        });
-      };
+  async function resetCloudSave() {
+    if (!state.user) return true;
+    var user = state.user;
+    var deadline = Date.now() + 3000;
+    while (state.syncing || pulling || busy) {
+      if (Date.now() >= deadline) return false;
+      await new Promise(function (resolve) { setTimeout(resolve, 50); });
+    }
+    if (state.user !== user) return false;
+    pulling = true;
+    try {
+      await deleteSave();
+      remember(0);
+      state.lastUploadedHash = '';
+      syncBlockedUntil = Date.now() + 10000;
+      if (backdrop.classList.contains('open')) closeModal();
+      notifyChange();
+      return true;
+    } catch (error) {
+      if (error.status === 401) handleSessionExpired();
+      return false;
+    } finally { pulling = false; }
+  }
+
+  // The engine must reload after replacing both copies of its save.
+  // The save being replaced always moves to the "before" slot, so a restore is a swap
+  // and no progress is ever dropped from this device.
+  function replaceLocal(save, updatedAt) {
+    var raw = JSON.stringify(save);
+    var previous = localStorage.getItem(SAVE_KEY);
+    if (previous !== null) localStorage.setItem(beforeKey, previous);
+    localStorage.removeItem(SAVE_KEY + '.staged');
+    localStorage.setItem(SAVE_KEY, raw);
+    localStorage.setItem(SAVE_KEY + '.backup', raw);
+    remember(updatedAt);
+    revision = null;
+    location.reload();
+  }
+
+  async function getCloud() {
+    var res = await apiFetch('/api/save', { method: 'GET' });
+    if (res.userId !== state.user?.id || sessionToken !== getToken()) throw sessionChanged();
+    return res;
+  }
+
+  function pullCloudAndReload(res) {
+    if (!window.__V46_BRIDGE__?.validSave(res.save)) {
+      throw new Error(L('Bản Cloud không tương thích, đã giữ tiến độ trên máy.', 'Incompatible cloud save. Device progress kept.'));
+    }
+    replaceLocal(res.save, res.updatedAt);
+  }
+
+  function el(id) { return document.getElementById('cat-' + id); }
+
+  function button(id, style, label) {
+    return '<button type="button" class="cat-auth-btn ' + style + '" id="cat-' + id + '">' + label + '</button>';
+  }
+
+  function note(text) { return '<div class="cat-auth-note">' + text + '</div>'; }
+
+  function passwordField(id, label, isNew) {
+    return '<div class="cat-auth-field"><label for="cat-' + id + '">' + label + '</label>' +
+      '<input id="cat-' + id + '" type="password" autocomplete="' + (isNew ? 'new' : 'current') + '-password" required></div>';
+  }
+
+  function summary(save, short) {
+    if (!save) return L('Chưa có bản lưu', 'No save yet');
+    var lang = L('vi', 'en');
+    var amount = new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 });
+    return L('Hạng ', 'Tier ') + esc(save.tier ?? '—') +
+      '<br>' + L('Tổng thu ', 'Earned ') + '$' + esc(amount.format(save.totalEarned || 0)) +
+      (short ? '' : '<br>' + L('Đã giao ', 'Delivered ') + esc(save.totalDelivered || 0) +
+        (save.prestigeCount > 0 ? '<br>' + L('Tái khởi ', 'Prestiges ') + esc(save.prestigeCount) : '')) +
+      '<br>' + L('Lưu lúc ', 'Saved ') + esc(save.lastSavedAt ? new Date(save.lastSavedAt).toLocaleString(lang) : '—');
+  }
+
+  // Keep the second tap tied to this button and a five-second window.
+  function secondTap(btn, label) {
+    if (btn.until > Date.now()) {
+      btn.restore();
+      return true;
+    }
+    if (btn.restore) btn.restore();
+    var original = btn.textContent;
+    btn.textContent = label;
+    btn.until = Date.now() + 5000;
+    btn.restore = function () {
+      clearTimeout(timer);
+      btn.textContent = original;
+      btn.until = 0;
+      btn.restore = null;
+    };
+    var timer = setTimeout(btn.restore, 5000);
+    return false;
+  }
+
+  function lockButtons(value) {
+    el('auth-card').querySelectorAll('button').forEach(function (btn) {
+      // Closing and "decide later" stay available while a request is in flight.
+      if (btn.id !== 'cat-auth-close' && btn.id !== 'cat-later') btn.disabled = value;
+    });
+  }
+
+  // Serialize modal actions with background uploads.
+  async function run(action, credentials) {
+    if (busy || pulling || state.syncing) {
+      setMsg(L('Đang đồng bộ, vui lòng thử lại.', 'Sync in progress. Try again.'), true);
       return;
     }
+    busy = true;
+    lockButtons(true);
+    try {
+      if (state.user && sessionToken !== getToken()) throw sessionChanged();
+      await action();
+    } catch (error) {
+      if (!credentials && error.status === 401) handleSessionExpired();
+      else setMsg(error.message, true);
+    } finally {
+      busy = false;
+      lockButtons(false);
+      refreshConflict();
+    }
+  }
 
-    var isReg = state.mode === 'register';
-    card.innerHTML =
-      '<div class="cat-auth-head">' +
-        '<div class="cat-auth-title">🐱 Đế Chế Kho Vận · Cloud Save</div>' +
-        '<button class="cat-auth-close" id="cat-auth-close">✕</button>' +
-      '</div>' +
-      '<div class="cat-auth-tabs">' +
-        '<button class="cat-auth-tab ' + (!isReg ? 'active' : '') + '" id="cat-tab-login">Đăng Nhập</button>' +
-        '<button class="cat-auth-tab ' + (isReg ? 'active' : '') + '" id="cat-tab-reg">Đăng Ký</button>' +
-      '</div>' +
-      '<form id="cat-auth-form">' +
-        '<div class="cat-auth-field">' +
-          '<label>Tên đăng nhập (3–24 ký tự)</label>' +
-          '<input id="cat-in-user" type="text" autocomplete="username" placeholder="vd: meotrum99" required />' +
-        '</div>' +
-        (isReg ? (
-          '<div class="cat-auth-field">' +
-            '<label>Tên hiển thị</label>' +
-            '<input id="cat-in-name" type="text" placeholder="vd: Ông Trùm Mèo" />' +
-          '</div>'
-        ) : '') +
-        '<div class="cat-auth-field">' +
-          '<label>Mật khẩu (tối thiểu 6 ký tự)</label>' +
-          '<input id="cat-in-pass" type="password" autocomplete="' + (isReg ? 'new-password' : 'current-password') + '" placeholder="••••••" required />' +
-        '</div>' +
-        '<div class="cat-auth-msg" id="cat-auth-msg"></div>' +
-        '<button type="submit" class="cat-auth-btn primary">' + (isReg ? 'Tạo Tài Khoản & Lưu Tiến Độ' : 'Đăng Nhập & Tải Tiến Độ') + '</button>' +
-        '<button type="button" class="cat-auth-btn secondary" id="cat-guest-btn">Chơi Ngay (Khách)</button>' +
-      '</form>' +
-      '<div style="font-size:11px;color:#785a46;text-align:center;margin-top:10px;">' + clockBadge + '</div>';
+  async function uploadDevice() {
+    remember(0);
+    state.lastUploadedHash = '';
+    if (await syncUp(true, true)) {
+      setMsg(L('Đã lưu lên Cloud.', 'Saved to the cloud.'));
+      closeModal();
+      return;
+    }
+    if (!state.user) return;
+    // A 409 has already raised the conflict flag. Any other failure (offline, rate limit)
+    // keeps base revision 0, which can only create a cloud save and never replace one,
+    // so the 20-second auto-sync retries without asking the player again.
+    var box = el('auth-msg');
+    var message = box ? box.textContent : '';
+    await renderModal();
+    if (state.user && message) setMsg(message, true);
+  }
 
-    document.getElementById('cat-auth-close').onclick = closeModal;
-    document.getElementById('cat-guest-btn').onclick = closeModal;
-    document.getElementById('cat-tab-login').onclick = function () { state.mode = 'login'; renderModal(); };
-    document.getElementById('cat-tab-reg').onclick = function () { state.mode = 'register'; renderModal(); };
-
-    document.getElementById('cat-auth-form').onsubmit = function (ev) {
-      ev.preventDefault();
-      if (authenticating) return;
-      var username = document.getElementById('cat-in-user').value.trim();
-      var password = document.getElementById('cat-in-pass').value;
-      var displayNameEl = document.getElementById('cat-in-name');
-      var displayName = displayNameEl ? displayNameEl.value.trim() : username;
-
-      setMsg(isReg ? 'Đang tạo tài khoản...' : 'Đang đăng nhập...', false);
-
-      if (isReg && !window.__V46_BRIDGE__?.saveLocal()) {
-        setMsg('Chưa thể lưu tiến độ trên máy. Hãy tải lại.', true);
-        return;
-      }
-      var endpoint = isReg ? '/api/auth/register' : '/api/auth/login';
-      var payload = isReg
-        ? { username: username, password: password, displayName: displayName, initialSave: readLocalSave() }
-        : { username: username, password: password };
-
-      authenticating = true;
-      apiFetch(endpoint, { method: 'POST', body: JSON.stringify(payload) })
-        .then(function (res) {
-          if (res.token) setToken(res.token);
-          state.user = res.user;
-          conflict = false;
-          revision = null;
-          state.lastUploadedHash = null;
-          if (isReg) remember(res.revision);
-          updatePill();
-          if (isReg) {
-            state.lastSyncedAt = res.serverNow || Date.now();
-            setMsg('✅ Đăng ký thành công! Đã lưu tiến độ lên Cloud.', false);
-            setTimeout(closeModal, 700);
-          } else {
-            setMsg('✅ Đăng nhập thành công! Đang tải kho hàng...', false);
-            return pullCloudAndReload();
-          }
-        })
-        .catch(function (err) {
-          setMsg(err.message || 'Thao tác thất bại.', true);
-        }).finally(function () { authenticating = false; });
+  async function showChoice() {
+    conflict = true;
+    notifyChange();
+    var area = el('choices');
+    var cloud;
+    try { cloud = await getCloud(); }
+    catch (error) {
+      if (error.status === 401) return handleSessionExpired();
+      throw error;
+    }
+    if (area !== el('choices')) return;
+    area.innerHTML = '<div class="cat-auth-saves">' +
+      '<div><b>' + L('Trên máy này', 'On this device') + '</b><br>' + summary(readLocalSave()) + '</div>' +
+      '<div><b>' + L('Trên Cloud', 'In the cloud') + '</b><br>' + summary(cloud.save) + '</div></div>' +
+      (cloud.save ? button('use-cloud', 'primary', L('Dùng bản Cloud', 'Use cloud save')) +
+        note(L('Bản trên máy được sao lưu, có thể khôi phục sau.', 'The save on this device is backed up and can be restored later.')) : '') +
+      button('keep-device', 'secondary', L('Giữ bản trên máy', 'Keep this device')) +
+      note(L('Bản trên Cloud sẽ bị thay bằng bản trên máy này.', 'The cloud save will be replaced by this device.'));
+    setMsg('');
+    if (cloud.save) el('use-cloud').onclick = function () {
+      peeking = false;
+      return run(function () { pullCloudAndReload(cloud); });
+    };
+    el('keep-device').onclick = function () {
+      if (!secondTap(this, L('Bấm lần nữa để thay bản Cloud', 'Tap again to replace the cloud save'))) return;
+      peeking = false;
+      return run(async function () {
+        if (Date.now() < syncBlockedUntil) throw new Error(L('Vui lòng tải lại trang.', 'Please reload the page.'));
+        if (!window.__V46_BRIDGE__?.saveLocal() || !readLocalSave()) throw localError();
+        await deleteSave();
+        await uploadDevice();
+      });
     };
   }
 
-  pill.onclick = openModal;
+  function localError() {
+    return new Error(L('Chưa thể lưu tiến độ trên máy. Hãy tải lại.', 'Cannot save on this device. Reload the page.'));
+  }
+
+  function logout(all) {
+    var btn = el('logout-btn');
+    return run(async function () {
+      if (!all && !(btn.until > Date.now()) && !await syncUp(true, true)) {
+        if (state.user && !conflict) secondTap(btn, L('Chưa lưu được. Bấm lần nữa để đăng xuất', 'Save failed. Tap again to sign out'));
+        return;
+      }
+      var request = apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({ all: all }) });
+      if (all) await request;
+      else await request.catch(function () {});
+      clearSession();
+      closeModal();
+    });
+  }
+
+  function bindManagement(backup) {
+    if (backup) el('restore').onclick = function () {
+      if (!secondTap(this, L('Bấm lần nữa: đổi sang bản này và thay bản Cloud', 'Tap again: switch to this save and replace the cloud'))) return;
+      return run(async function () {
+        if (!window.__V46_BRIDGE__?.validSave(backup) ||
+            JSON.stringify(backup) !== JSON.stringify(readLocalSave(beforeKey))) {
+          throw new Error(L('Bản sao lưu đã đổi hoặc không hợp lệ.', 'Backup changed or invalid.'));
+        }
+        await deleteSave();
+        replaceLocal(backup, 0);
+      });
+    };
+    el('logout-btn').onclick = function () { return logout(false); };
+    el('logout-all').onclick = function () { return logout(true); };
+    el('change-password').onclick = function () {
+      return run(async function () {
+        var current = el('current');
+        var next = el('new');
+        if (!current.value || next.value.length < 6 || next.value.length > 72) {
+          throw new Error(L('Nhập mật khẩu hiện tại và mật khẩu mới từ 6–72 ký tự.', 'Enter your current password and a new password of 6–72 characters.'));
+        }
+        var res = await apiFetch('/api/auth/password', { method: 'POST',
+          body: JSON.stringify({ currentPassword: current.value, newPassword: next.value }) });
+        setToken(res.token);
+        current.value = next.value = '';
+        setMsg(L('Đã đổi mật khẩu. Các thiết bị khác phải đăng nhập lại.', 'Password changed. Other devices must sign in again.'));
+      }, true);
+    };
+    el('delete-account').onclick = function () {
+      var password = el('delete-pass').value;
+      if (!password) return setMsg(L('Hãy nhập mật khẩu.', 'Enter your password.'), true);
+      if (!secondTap(this, L('Bấm lần nữa để xoá vĩnh viễn', 'Tap again to permanently delete'))) return;
+      return run(async function () {
+        await apiFetch('/api/auth/account', { method: 'DELETE', body: JSON.stringify({ password: password }) });
+        clearSession(true);
+        renderModal();
+        setMsg(L('Đã xoá tài khoản và dữ liệu trên máy chủ. Tiến độ trên máy này vẫn còn.', 'Account and server data deleted. Progress on this device is kept.'));
+      }, true);
+    };
+  }
+
+  function renderModal() {
+    var card = el('auth-card');
+    var clockBadge = window.CatServerClock?.isSynced()
+      ? L('⏱ Giờ đồng bộ với máy chủ', '⏱ Clock synced with server')
+      : L('⏱ Giờ của máy (chưa kết nối máy chủ)', '⏱ Device clock (server not reached)');
+    var header = '<img class="cat-auth-mascot" src="cat-cards-art/cat-rank-S.webp" alt="' + L('Mèo Kho Vận', 'Warehouse cat') + '">' +
+      '<div class="cat-auth-ribbon"><div class="cat-auth-title">' +
+      (state.user ? L('☁ TÀI KHOẢN & LƯU CLOUD', '☁ ACCOUNT & CLOUD SAVE') : L('🐱 ĐĂNG NHẬP KHO MÈO', '🐱 CAT WAREHOUSE LOGIN')) +
+      '</div></div><button class="cat-auth-close" id="cat-auth-close" aria-label="' + L('Đóng', 'Close') + '">✕</button>';
+    var msg = '<div class="cat-auth-msg" role="status" id="cat-auth-msg"></div>';
+    var eventBtn = button('open-login-event', 'event', L('🎁 Sự Kiện Đăng Nhập 7 Ngày', '🎁 7-Day Login Event'));
+    card.scrollTop = 0;
+    if (state.user && conflict) {
+      card.innerHTML = header + msg + '<div id="cat-choices"></div>' +
+        button('later', 'link', L('Để sau', 'Decide later')) +
+        button('logout-btn', 'link', L('Đăng xuất (không đổi bản lưu nào)', 'Sign out (changes no save)'));
+      el('auth-close').onclick = el('later').onclick = closeModal;
+      el('logout-btn').onclick = function () {
+        peeking = false;
+        return run(async function () {
+          await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' }).catch(function () {});
+          clearSession();
+          closeModal();
+        });
+      };
+      setMsg(L('Đang tải bản Cloud…', 'Loading cloud save…'));
+      if (busy) lockButtons(true);
+      return busy ? showChoice() : run(showChoice);
+    }
+
+    if (state.user) {
+      var backup = readLocalSave(beforeKey);
+      card.innerHTML = header + '<div class="cat-auth-status-box">' +
+        '<div><b>' + L('Người chơi', 'Player') + '</b> ' + esc(state.user.displayName || state.user.username) +
+        ' (<code>@' + esc(state.user.username) + '</code>)</div>' +
+        '<div><b>' + L('Đồng bộ gần nhất', 'Last sync') + '</b> <span id="cat-time">' + esc(fmtTime(state.lastSyncedAt)) + '</span></div>' +
+        '<div>' + clockBadge + '</div></div>' + msg +
+        button('sync-now', 'primary', L('☁ Lưu Lên Server Ngay', '☁ Save to server now')) + eventBtn +
+        button('pull-now', 'secondary', L('⬇ Tải Bản Lưu Mới Nhất Từ Server', '⬇ Download latest server save')) +
+        (backup ? button('restore', 'secondary', L('↩ Đổi lại bản lưu trước đó trên máy này', '↩ Switch back to this device\'s previous save')) +
+          note(summary(backup, true)) : '') +
+        button('logout-btn', 'danger', L('Đăng Xuất', 'Sign out')) +
+        '<details><summary>' + L('Quản lý tài khoản', 'Manage account') + '</summary>' +
+        passwordField('current', L('Mật khẩu hiện tại', 'Current password')) +
+        passwordField('new', L('Mật khẩu mới (6–72 ký tự)', 'New password (6–72 characters)'), true) +
+        button('change-password', 'primary', L('Đổi mật khẩu', 'Change password')) +
+        button('logout-all', 'secondary', L('Đăng xuất mọi thiết bị', 'Sign out on all devices')) +
+        passwordField('delete-pass', L('Mật khẩu để xoá tài khoản', 'Password to delete account')) +
+        button('delete-account', 'danger', L('Xoá tài khoản', 'Delete account')) + '</details>';
+      bindManagement(backup);
+      el('sync-now').onclick = function () {
+        return run(async function () {
+          setMsg(L('Đang lưu lên máy chủ…', 'Saving to server…'));
+          if (await syncUp(true, true)) setMsg(L('✅ Đã lưu tiến độ lên máy chủ!', '✅ Progress saved to server!'));
+        });
+      };
+      el('pull-now').onclick = function () {
+        peeking = true;
+        markConflict();
+      };
+    } else {
+      var isReg = state.mode === 'register';
+      card.innerHTML = header + '<div class="cat-auth-tabs">' +
+        '<button class="cat-auth-tab ' + (!isReg ? 'active' : '') + '" id="cat-tab-login">' + L('Đăng Nhập', 'Sign in') + '</button>' +
+        '<button class="cat-auth-tab ' + (isReg ? 'active' : '') + '" id="cat-tab-reg">' + L('Đăng Ký', 'Register') + '</button></div>' +
+        '<form id="cat-auth-form"><div class="cat-auth-field"><label>' + L('Tên đăng nhập (3–24 ký tự)', 'Username (3–24 characters)') +
+        '</label><input id="cat-in-user" type="text" autocomplete="username" required></div>' +
+        (isReg ? '<div class="cat-auth-field"><label>' + L('Tên hiển thị', 'Display name') + '</label><input id="cat-in-name" type="text"></div>' : '') +
+        passwordField('in-pass', L('Mật khẩu (tối thiểu 6 ký tự)', 'Password (at least 6 characters)'), isReg) + msg +
+        '<button type="submit" class="cat-auth-btn primary">' + (isReg ? L('Tạo Tài Khoản & Lưu Tiến Độ', 'Create account & save progress') : L('Đăng Nhập', 'Sign in')) + '</button>' +
+        (isReg ? note(L('Chỉ lưu tên đăng nhập, mật khẩu đã băm và tiến độ game.', 'Only your username, hashed password and game progress are stored.') +
+          ' <a href="/privacy.html" target="_blank" rel="noopener">' + L('Chính sách riêng tư', 'Privacy policy') + '</a>') : '') +
+        eventBtn + button('guest-btn', 'secondary', L('Chơi Ngay (Khách)', 'Play as guest')) + '</form>' + note(clockBadge);
+      el('guest-btn').onclick = closeModal;
+      el('tab-login').onclick = function () { state.mode = 'login'; renderModal(); };
+      el('tab-reg').onclick = function () { state.mode = 'register'; renderModal(); };
+      if (sessionExpired) setMsg(L('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại; tiến độ trên máy vẫn còn.', 'Your session expired. Sign in again; progress on this device is kept.'), true);
+      el('auth-form').onsubmit = function (ev) {
+        ev.preventDefault();
+        return run(function () { return authenticate(isReg); }, true);
+      };
+    }
+    el('auth-close').onclick = closeModal;
+    el('open-login-event').onclick = function () {
+      closeModal();
+      window.WarehouseJournal?.openLoginEvent?.();
+    };
+  }
+
+  async function authenticate(isReg) {
+    var payload = { username: el('in-user').value.trim(), password: el('in-pass').value };
+    if (isReg) {
+      if (!window.__V46_BRIDGE__?.saveLocal()) throw localError();
+      payload.displayName = el('in-name').value.trim();
+      payload.initialSave = readLocalSave();
+    }
+    setMsg(isReg ? L('Đang tạo tài khoản…', 'Creating account…') : L('Đang đăng nhập…', 'Signing in…'));
+    var res = await apiFetch(isReg ? '/api/auth/register' : '/api/auth/login', { method: 'POST', body: JSON.stringify(payload) });
+    setToken(res.token);
+    state.user = res.user;
+    sessionExpired = conflict = false;
+    revision = null;
+    state.lastSyncedAt = isReg ? res.serverNow : res.saveUpdatedAt;
+    var link = readLocalSave(linkKey);
+    if (isReg) remember(res.revision);
+    else if (!res.hasSave) {
+      renderModal();
+      lockButtons(true);
+      notifyChange();
+      return uploadDevice();
+    } else if (link?.userId === state.user.id && link.revision === res.saveUpdatedAt) {
+      revision = link.revision;
+    } else {
+      var save = readLocalSave();
+      conflict = true;
+      if (!save || ((save.totalEarned || 0) <= 0 && (save.totalDelivered || 0) <= 0)) {
+        notifyChange();
+        try {
+          var cloud = await getCloud();
+          var latest = readLocalSave();
+          if (!(latest?.totalEarned > 0 || latest?.totalDelivered > 0) && cloud.save) return pullCloudAndReload(cloud);
+        } catch (error) {
+          if (error.status === 401) return handleSessionExpired();
+          await renderModal();
+          throw error;
+        }
+      }
+      return renderModal();
+    }
+    notifyChange();
+    setMsg(isReg ? L('✅ Đã đăng ký và lưu lên Cloud.', '✅ Registered and saved to cloud.') : L('✅ Đã đăng nhập.', '✅ Signed in.'));
+    closeModal();
+  }
+
   backdrop.onclick = function (e) {
-    if (e.target === backdrop) closeModal();
+    if (!busy && e.target === backdrop) closeModal();
   };
 
-  // Check session on startup
+  // Ignore a startup response that predates a manual login.
   if (/^https?:$/i.test(location.protocol)) {
+    var startupToken = getToken();
     apiFetch('/api/auth/me', { method: 'GET' })
       .then(function (res) {
-        if (res && res.authenticated && res.user) {
-          if (state.user || authenticating) return;
+        if (state.user || busy || getToken() !== startupToken) return;
+        var link = readLocalSave(linkKey);
+        if (res.authenticated && res.user) {
           state.user = res.user;
           state.lastSyncedAt = res.saveUpdatedAt || null;
-          var link = JSON.parse(localStorage.getItem(linkKey) || 'null');
           if (link && link.userId === state.user.id && link.revision === (res.saveUpdatedAt || 0)) {
             revision = link.revision;
           } else if (!res.hasSave && !link) remember(0);
-          else markConflict();
-          updatePill();
-        } else {
-          updatePill();
+          else conflict = true;
+          if (backdrop.classList.contains('open')) renderModal();
+        } else if (res.authenticated === false && startupToken && link?.userId != null) {
+          return handleSessionExpired();
         }
+        notifyChange();
       })
-      .catch(function () { updatePill(); });
+      .catch(function () { notifyChange(); });
   }
 
   window.addEventListener('storage', function (event) {
@@ -364,7 +661,12 @@
 
   window.CatCloudAuth = {
     openModal: openModal,
+    resetCloudSave: resetCloudSave,
     syncNow: function () { return syncUp(true); },
-    getUser: function () { return state.user; }
+    getUser: function () { return state.user; },
+    getStatus: getStatus,
+    onChange: function (fn) {
+      if (typeof fn === 'function') listeners.push(fn);
+    }
   };
 })();

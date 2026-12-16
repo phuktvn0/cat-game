@@ -35,6 +35,30 @@ function initDb(filePath) {
     ) WITHOUT ROWID;
   `);
 
+  // Serialize schema upgrades across simultaneous starts.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (getOne('PRAGMA user_version').user_version < 1) {
+      const columns = db.prepare('PRAGMA table_info(users)').all();
+      if (!columns.some(column => column.name === 'token_version')) {
+        db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
+      }
+      db.exec('PRAGMA user_version = 1');
+    }
+    if (getOne('PRAGMA user_version').user_version < 2) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS funnel_events (
+          day TEXT NOT NULL, name TEXT NOT NULL, count INTEGER NOT NULL,
+          PRIMARY KEY (day, name)
+        ) WITHOUT ROWID;
+        PRAGMA user_version = 2;
+      `);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
   return db;
 }
 
@@ -48,14 +72,14 @@ function runWrite(sql, params = []) {
 
 function findUserByUsername(username) {
   return getOne(
-    'SELECT id, username, display_name, password_hash, created_at, last_login_at FROM users WHERE username = ?',
+    'SELECT id, username, display_name, password_hash, created_at, last_login_at, token_version FROM users WHERE username = ?',
     [username]
   );
 }
 
 function findUserById(id) {
   return getOne(
-    'SELECT id, username, display_name, created_at, last_login_at FROM users WHERE id = ?',
+    'SELECT id, username, display_name, created_at, last_login_at, token_version FROM users WHERE id = ?',
     [id]
   );
 }
@@ -70,6 +94,43 @@ function createUser(username, displayName, passwordHash, nowMs) {
 
 function updateUserLastLogin(id, nowMs) {
   runWrite('UPDATE users SET last_login_at = ? WHERE id = ?', [nowMs, id]);
+}
+
+function bumpTokenVersion(id) {
+  return getOne('UPDATE users SET token_version = token_version + 1 WHERE id = ? RETURNING token_version', [id]).token_version;
+}
+
+function getPasswordHash(id) {
+  return getOne('SELECT password_hash FROM users WHERE id = ?', [id])?.password_hash;
+}
+
+function updatePassword(id, passwordHash) {
+  runWrite('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
+}
+
+// Recheck the session after bcrypt and revoke old tokens atomically.
+function changePassword(id, passwordHash, version) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    let nextVersion = null;
+    if (findUserById(id)?.token_version === version) {
+      updatePassword(id, passwordHash);
+      nextVersion = bumpTokenVersion(id);
+    }
+    db.exec('COMMIT');
+    return nextVersion;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function deleteUser(id, version = null) {
+  return db.prepare('DELETE FROM users WHERE id = ? AND (? IS NULL OR token_version = ?)').run(id, version, version).changes;
+}
+
+function deleteSave(userId) {
+  runWrite('DELETE FROM saves WHERE user_id = ?', [userId]);
 }
 
 function getSaveByUserId(userId) {
@@ -110,12 +171,30 @@ function upsertSave(userId, saveJson, now, base = 0) {
   }
 }
 
+// Store only daily totals, including concurrent increments.
+function countEvent(day, name) {
+  runWrite(`INSERT INTO funnel_events (day, name, count) VALUES (?, ?, 1)
+    ON CONFLICT(day, name) DO UPDATE SET count = count + 1`, [day, name]);
+}
+
+function funnelSince(day, connection = db) {
+  return connection.prepare('SELECT day, name, count FROM funnel_events WHERE day >= ? ORDER BY day, name').all(day);
+}
+
 module.exports = {
+  countEvent,
+  funnelSince,
   initDb,
   findUserByUsername,
   findUserById,
   createUser,
   updateUserLastLogin,
+  bumpTokenVersion,
+  getPasswordHash,
+  updatePassword,
+  changePassword,
+  deleteUser,
+  deleteSave,
   getSaveByUserId,
   upsertSave
 };
