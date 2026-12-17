@@ -28,6 +28,12 @@
   // True while the comparison screen was opened by choice, not by a real conflict.
   var peeking = false;
   var beforeKey = SAVE_KEY + '.beforePull';
+  // A sign-out that never reached the server: its session cookie is still alive.
+  var logoutKey = 'cat_wh_logout_pending';
+  var syncFailures = 0;
+  var syncError = '';
+  // What an upload with no answer contained, so a later 409 can be recognised as our own write.
+  var unconfirmed = null;
 
   function L(vi, en) {
     return window.__V46_BRIDGE__?.language?.() === 'en' ? en : vi;
@@ -52,6 +58,7 @@
       user: state.user,
       conflict: conflict,
       sessionExpired: sessionExpired,
+      syncError: syncError,
       lastSyncedAt: state.lastSyncedAt
     };
   }
@@ -84,13 +91,14 @@
     } catch (_) {}
   }
 
-  function apiFetch(url, opts) {
+  function apiFetch(url, opts, timeoutMs) {
     opts = opts || {};
     var headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     var tok = getToken();
     if (tok) headers['Authorization'] = 'Bearer ' + tok;
     // A dead connection must not leave the dialog locked: give up after 15 seconds.
-    var signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined;
+    // Uploading a save on a slow network gets longer, so a stored save is not reported as lost.
+    var signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs || 15000) : undefined;
     return fetch(url, Object.assign({ credentials: 'include', signal: signal }, opts, { headers: headers }))
       .catch(function (error) {
         throw new Error(error && (error.name === 'TimeoutError' || error.name === 'AbortError')
@@ -120,6 +128,19 @@
       h = ((h << 5) - h + str.charCodeAt(i)) | 0;
     }
     return str.length + ':' + h;
+  }
+
+  // Nothing delivered and only the starting cash: a device with no progress to ask about.
+  function isFresh(save) {
+    return !save || ((save.totalDelivered || 0) <= 0 && (save.totalEarned || 0) <= 20 && !(save.prestigeCount > 0));
+  }
+
+  function signature(save) {
+    return [save.simTimeSec, save.totalEarned, save.totalDelivered, save.cash].join('|');
+  }
+
+  function tooLong(password) {
+    return typeof TextEncoder !== 'undefined' && new TextEncoder().encode(password).length > 72;
   }
 
   function fmtTime(ms) {
@@ -197,23 +218,52 @@
       method: 'PUT',
       keepalive: document.hidden && raw.length < 30000,
       body: JSON.stringify({ save: parsed, userId: state.user.id, baseRevision: revision })
-    })
+    }, 45000)
       .then(function (data) {
         if (conflict || sessionToken !== getToken()) throw sessionChanged();
         remember(data.updatedAt);
         state.lastUploadedHash = h;
         state.lastSyncedAt = data.updatedAt || Date.now();
+        unconfirmed = null;
+        syncFailures = 0;
+        syncError = '';
         notifyChange();
         if (el('time')) el('time').textContent = fmtTime(state.lastSyncedAt);
         return true;
       })
       .catch(function (error) {
         if (error.status === 401) handleSessionExpired();
-        else if (error.status === 409) markConflict();
-        else setMsg(error.message, true);
+        else if (error.status === 409) {
+          return adoptOwnWrite().then(function (mine) {
+            if (!mine) markConflict();
+            return false;
+          });
+        } else {
+          if (!error.status) unconfirmed = signature(parsed);
+          syncFailures += 1;
+          // One dropped request is normal on mobile. Speak up once it keeps failing or the save is refused.
+          if (syncFailures >= 3 || (error.status >= 400 && error.status !== 429)) syncError = error.message;
+          setMsg(error.message, true);
+          notifyChange();
+        }
         return false;
       })
       .finally(function () { state.syncing = false; refreshConflict(); });
+  }
+
+  // An upload that timed out may still have been stored. Adopt its revision instead of
+  // showing the comparison screen for two copies of the same save.
+  function adoptOwnWrite() {
+    var sent = unconfirmed;
+    unconfirmed = null;
+    if (!sent || !state.user) return Promise.resolve(false);
+    return getCloud().then(function (cloud) {
+      if (!cloud.save || signature(cloud.save) !== sent) return false;
+      remember(cloud.updatedAt);
+      state.lastSyncedAt = cloud.updatedAt;
+      notifyChange();
+      return true;
+    }).catch(function () { return false; });
   }
 
   function handleSessionExpired() {
@@ -230,6 +280,9 @@
     conflict = false;
     state.lastSyncedAt = null;
     state.lastUploadedHash = '';
+    unconfirmed = null;
+    syncFailures = 0;
+    syncError = '';
     if (deleted) localStorage.removeItem(linkKey);
     notifyChange();
   }
@@ -410,8 +463,13 @@
       peeking = false;
       return run(function () { pullCloudAndReload(cloud); });
     };
+    var local = readLocalSave();
+    var ahead = cloud.save && local && (cloud.save.totalEarned || 0) > (local.totalEarned || 0) &&
+      (cloud.save.totalDelivered || 0) >= (local.totalDelivered || 0);
     el('keep-device').onclick = function () {
-      if (!secondTap(this, L('Bấm lần nữa để thay bản Cloud', 'Tap again to replace the cloud save'))) return;
+      if (!secondTap(this, ahead
+        ? L('Bản Cloud tiến xa hơn! Bấm lần nữa để vẫn thay', 'The cloud save is further ahead! Tap again to replace it anyway')
+        : L('Bấm lần nữa để thay bản Cloud', 'Tap again to replace the cloud save'))) return;
       peeking = false;
       return run(async function () {
         if (Date.now() < syncBlockedUntil) throw new Error(L('Vui lòng tải lại trang.', 'Please reload the page.'));
@@ -426,6 +484,25 @@
     return new Error(L('Chưa thể lưu tiến độ trên máy. Hãy tải lại.', 'Cannot save on this device. Reload the page.'));
   }
 
+  // Only the server can clear the session cookie. If the request is lost, remember to repeat it
+  // before this device asks who is signed in again.
+  function signOut(all) {
+    var request = apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({ all: !!all }) });
+    if (all) return request;
+    return request.catch(function () {
+      try { localStorage.setItem(logoutKey, '1'); } catch (_) {}
+    });
+  }
+
+  function finishPendingLogout() {
+    var pending = false;
+    try { pending = localStorage.getItem(logoutKey) === '1'; } catch (_) {}
+    if (!pending) return Promise.resolve();
+    return apiFetch('/api/auth/logout', { method: 'POST', body: '{}' }).then(function () {
+      try { localStorage.removeItem(logoutKey); } catch (_) {}
+    });
+  }
+
   function logout(all) {
     var btn = el('logout-btn');
     return run(async function () {
@@ -433,9 +510,7 @@
         if (state.user && !conflict) secondTap(btn, L('Chưa lưu được. Bấm lần nữa để đăng xuất', 'Save failed. Tap again to sign out'));
         return;
       }
-      var request = apiFetch('/api/auth/logout', { method: 'POST', body: JSON.stringify({ all: all }) });
-      if (all) await request;
-      else await request.catch(function () {});
+      await signOut(all);
       clearSession();
       closeModal();
     });
@@ -459,8 +534,9 @@
       return run(async function () {
         var current = el('current');
         var next = el('new');
-        if (!current.value || next.value.length < 6 || next.value.length > 72) {
-          throw new Error(L('Nhập mật khẩu hiện tại và mật khẩu mới từ 6–72 ký tự.', 'Enter your current password and a new password of 6–72 characters.'));
+        if (!current.value || next.value.length < 6 || next.value.length > 72 || tooLong(next.value)) {
+          throw new Error(L('Nhập mật khẩu hiện tại và mật khẩu mới từ 6 ký tự, tối đa 72 byte (chữ có dấu tính 2–3 byte).',
+            'Enter your current password and a new password of at least 6 characters and at most 72 bytes.'));
         }
         var res = await apiFetch('/api/auth/password', { method: 'POST',
           body: JSON.stringify({ currentPassword: current.value, newPassword: next.value }) });
@@ -502,7 +578,7 @@
       el('logout-btn').onclick = function () {
         peeking = false;
         return run(async function () {
-          await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' }).catch(function () {});
+          await signOut(false);
           clearSession();
           closeModal();
         });
@@ -542,6 +618,7 @@
         peeking = true;
         markConflict();
       };
+      if (syncError) setMsg(L('Chưa đồng bộ được: ', 'Sync is failing: ') + syncError, true);
     } else {
       var isReg = state.mode === 'register';
       card.innerHTML = header + '<div class="cat-auth-tabs">' +
@@ -581,6 +658,7 @@
     setMsg(isReg ? L('Đang tạo tài khoản…', 'Creating account…') : L('Đang đăng nhập…', 'Signing in…'));
     var res = await apiFetch(isReg ? '/api/auth/register' : '/api/auth/login', { method: 'POST', body: JSON.stringify(payload) });
     setToken(res.token);
+    try { localStorage.removeItem(logoutKey); } catch (_) {}
     state.user = res.user;
     sessionExpired = conflict = false;
     revision = null;
@@ -597,12 +675,12 @@
     } else {
       var save = readLocalSave();
       conflict = true;
-      if (!save || ((save.totalEarned || 0) <= 0 && (save.totalDelivered || 0) <= 0)) {
+      if (isFresh(save)) {
         notifyChange();
         try {
           var cloud = await getCloud();
           var latest = readLocalSave();
-          if (!(latest?.totalEarned > 0 || latest?.totalDelivered > 0) && cloud.save) return pullCloudAndReload(cloud);
+          if (isFresh(latest) && cloud.save) return pullCloudAndReload(cloud);
         } catch (error) {
           if (error.status === 401) return handleSessionExpired();
           await renderModal();
@@ -623,7 +701,8 @@
   // Ignore a startup response that predates a manual login.
   if (/^https?:$/i.test(location.protocol)) {
     var startupToken = getToken();
-    apiFetch('/api/auth/me', { method: 'GET' })
+    finishPendingLogout()
+      .then(function () { return apiFetch('/api/auth/me', { method: 'GET' }); })
       .then(function (res) {
         if (state.user || busy || getToken() !== startupToken) return;
         var link = readLocalSave(linkKey);
@@ -645,6 +724,9 @@
 
   window.addEventListener('storage', function (event) {
     if (state.user && event.key === linkKey) markConflict();
+  });
+  window.addEventListener('online', function () {
+    if (!state.user) finishPendingLogout().catch(function () {});
   });
 
   // Auto-sync every 20 seconds when logged in

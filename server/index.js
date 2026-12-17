@@ -74,8 +74,10 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-// Trust reverse proxy (Nginx / Cloudflare) for secure cookies
-app.set('trust proxy', 1);
+// Only a proxy on this machine may name the client address, so a direct connection cannot
+// forge X-Forwarded-For to dodge the rate limits. TRUST_PROXY overrides this (hop count or addresses).
+const trustProxy = (process.env.TRUST_PROXY || '').trim();
+app.set('trust proxy', !trustProxy ? 'loopback' : /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
 
 if (process.env.CORS_ORIGIN) {
   app.use(cors({ origin: process.env.CORS_ORIGIN, credentials: true }));
@@ -83,10 +85,17 @@ if (process.env.CORS_ORIGIN) {
 }
 
 app.use(cookieParser());
-app.use(express.json({ limit: '4mb' }));
+// Small bodies everywhere. The two routes that carry a save parse it after their own rate limit.
+const smallBody = express.json({ limit: '16kb' });
+const saveBody = express.json({ limit: '512kb' });
+const saveRoutes = new Set(['PUT /api/save', 'POST /api/auth/register']);
+app.use((req, res, next) => {
+  if (saveRoutes.has(req.method + ' ' + req.path.toLowerCase().replace(/\/+$/, ''))) return next();
+  smallBody(req, res, next);
+});
 
-// Each limiter owns its counters and expires idle keys.
-function createRateLimit({ windowMs, max, keyOf }) {
+// Each limiter owns its counters and expires idle keys. A null key is not counted.
+function createRateLimit({ windowMs, max, keyOf, message }) {
   const attempts = new Map();
   setInterval(() => {
     const now = Date.now();
@@ -95,8 +104,9 @@ function createRateLimit({ windowMs, max, keyOf }) {
     }
   }, windowMs).unref();
 
-  return (req, res, next) => {
+  const limiter = (req, res, next) => {
     const key = keyOf(req);
+    if (key === null) return next();
     const now = Date.now();
     let entry = attempts.get(key);
     if (!entry || entry.resetAt <= now) {
@@ -105,14 +115,49 @@ function createRateLimit({ windowMs, max, keyOf }) {
     }
     entry.count += 1;
     if (entry.count > max) {
-      return res.status(429).json({ error: 'Quá nhiều yêu cầu, vui lòng thử lại sau 1 phút.' });
+      return res.status(429).json({ error: message || 'Quá nhiều yêu cầu, vui lòng thử lại sau 1 phút.' });
     }
     next();
   };
+  limiter.forget = req => attempts.delete(keyOf(req));
+  return limiter;
 }
 
-const authRateLimit = createRateLimit({ windowMs: 60_000, max: 30, keyOf: req => req.ip || 'unknown' });
+// Behind a proxy that hides the client address every player would share one counter.
+let warnedSharedAddress = false;
+function clientAddress(req) {
+  const ip = req.ip || 'unknown';
+  if (production && !warnedSharedAddress && /^(::1$|::ffff:127\.|127\.)/.test(ip)) {
+    warnedSharedAddress = true;
+    console.warn('Yêu cầu đến từ 127.0.0.1: reverse proxy chưa gửi X-Forwarded-For, nên giới hạn tần suất đang dùng chung cho mọi người chơi.');
+  }
+  return ip;
+}
+
+const authRateLimit = createRateLimit({ windowMs: 60_000, max: 30, keyOf: clientAddress });
 const saveRateLimit = createRateLimit({ windowMs: 60_000, max: 30, keyOf: req => req.user.id });
+// Slows password guessing against one account from many addresses. A correct login clears it.
+const loginNameLimit = createRateLimit({
+  windowMs: 15 * 60_000,
+  max: 20,
+  keyOf: req => {
+    const name = String(req.body?.username || '').trim().toLowerCase();
+    return /^[a-z0-9_.-]{3,24}$/.test(name) ? name : null;
+  },
+  message: 'Tài khoản này bị thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+});
+
+// Bcrypt reads only the first 72 bytes, and accented letters take two or three bytes each.
+function passwordProblem(password) {
+  if (password.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự.';
+  if (Buffer.byteLength(password, 'utf8') > 72) {
+    return 'Mật khẩu quá dài: tối đa 72 byte (chữ có dấu tính 2–3 byte mỗi chữ).';
+  }
+  return '';
+}
+
+// Raised for a save the player sent that fails validation. Anything else is a server fault.
+class SaveError extends Error {}
 
 function signToken(user) {
   return jwt.sign(
@@ -182,10 +227,14 @@ function requireAuth(req, res, next) {
 function sanitizeSaveWithServerTime(rawSave, existingSaveRow, serverNow) {
   let obj = rawSave;
   if (typeof obj === 'string') {
-    obj = JSON.parse(obj);
+    try {
+      obj = JSON.parse(obj);
+    } catch (_) {
+      obj = null;
+    }
   }
   if (!obj || typeof obj !== 'object') {
-    throw new Error('Dữ liệu lưu không hợp lệ.');
+    throw new SaveError('Dữ liệu lưu không hợp lệ.');
   }
 
   // Always overwrite savedAt / lastSavedAt with authoritative server UTC time
@@ -196,38 +245,39 @@ function sanitizeSaveWithServerTime(rawSave, existingSaveRow, serverNow) {
       !['inbound', 'sorting', 'dispatch'].every(key => {
         const stage = obj.stages?.[key];
         return Number.isSafeInteger(stage?.level) && stage.level > 0 && typeof stage.hasManager === 'boolean';
-      }) || !Array.isArray(obj.contracts) || !Array.isArray(obj.trucks) ||
+      }) || !Array.isArray(obj.contracts) || obj.contracts.length > 16 ||
+      !Array.isArray(obj.trucks) || obj.trucks.length > 64 ||
       !Number.isSafeInteger(obj.lastSavedAt) || obj.lastSavedAt <= 0 ||
       obj.lastSavedAt > serverNow + 60000) {
-    throw new Error('Tiến độ hoặc thời gian lưu không hợp lệ.');
+    throw new SaveError('Tiến độ hoặc thời gian lưu không hợp lệ.');
   }
   if (obj.cash > obj.totalEarned || !Number.isSafeInteger(obj.dailyStreak ?? 0) || (obj.dailyStreak ?? 0) < 0 ||
       (obj.lastDailyClaimDate && (!/^\d{4}-\d{2}-\d{2}$/.test(obj.lastDailyClaimDate) ||
         obj.lastDailyClaimDate > new Date(serverNow + 25200000).toISOString().slice(0, 10))) ||
       !Number.isSafeInteger(obj.prestigeCount ?? 0) || (obj.prestigeCount ?? 0) < 0) {
-    throw new Error('Số dư hoặc thống kê không hợp lệ.');
+    throw new SaveError('Số dư hoặc thống kê không hợp lệ.');
   }
   if (obj.version === 7 && (!obj.quest || !obj.tutorial || !obj.stats ||
       ![obj.stats.upgradesBought, obj.stats.skillsUsed, obj.simTimeSec].every(valid))) {
-    throw new Error('Thiếu dữ liệu nhiệm vụ hoặc thống kê.');
+    throw new SaveError('Thiếu dữ liệu nhiệm vụ hoặc thống kê.');
   }
   if (obj.equippedCards && (!Array.isArray(obj.equippedCards) ||
       obj.equippedCards.length > 3 || new Set(obj.equippedCards).size !== obj.equippedCards.length ||
       obj.equippedCards.some(id => !['inbound', 'sorting', 'dispatch', 'cold_chain', 'cat_lounge', 'fleet_garage'].includes(id)))) {
-    throw new Error('Đội hình không hợp lệ.');
+    throw new SaveError('Đội hình không hợp lệ.');
   }
   if (obj.journal) {
     const today = Math.floor((serverNow + 25200000) / 86400000);
     if (!Number.isSafeInteger(obj.journal.day) || obj.journal.day > today ||
         obj.journal.week !== obj.journal.day - (obj.journal.day + 3) % 7 ||
         !obj.journal.today || !obj.journal.weekly) {
-      throw new Error('Ngày của sổ tay không hợp lệ.');
+      throw new SaveError('Ngày của sổ tay không hợp lệ.');
     }
     for (const period of [obj.journal.today, obj.journal.weekly, obj.journal.event].filter(Boolean)) {
       if (![period.delivered, period.upgrades, period.seconds, period.skills].every(valid) ||
           !Array.isArray(period.claims) || period.claims.length > 3 ||
           period.claims.some(key => !['delivered', 'upgrades', 'skills'].includes(key))) {
-        throw new Error('Sổ tay kho không hợp lệ.');
+        throw new SaveError('Sổ tay kho không hợp lệ.');
       }
     }
   }
@@ -235,7 +285,7 @@ function sanitizeSaveWithServerTime(rawSave, existingSaveRow, serverNow) {
     if (!job) continue;
     if (!Number.isSafeInteger(job.rewardedHours ?? 0) || (job.rewardedHours ?? 0) < 0 ||
         !valid(job.rewardCash ?? 0) || !valid(job.progress) || !valid(job.targetParcels) || job.targetParcels === 0) {
-      throw new Error('Dữ liệu đơn hàng không hợp lệ.');
+      throw new SaveError('Dữ liệu đơn hàng không hợp lệ.');
     }
     delete job._adSpeedupTrusted;
   }
@@ -248,10 +298,13 @@ function sanitizeSaveWithServerTime(rawSave, existingSaveRow, serverNow) {
   if (existingSaveRow) {
     const prev = JSON.parse(existingSaveRow.save_json);
     const elapsed = Math.max(0, (serverNow - existingSaveRow.last_server_sync_at) / 1000);
-    const jobs = [prev.activeOrder, prev.bonusContract, ...(prev.contracts || [])].filter(Boolean);
+    const jobs = new Map();
+    for (const job of [prev.activeOrder, prev.bonusContract, ...(prev.contracts || [])]) {
+      if (job && !jobs.has(job.id)) jobs.set(job.id, job);
+    }
     for (const cur of [obj.activeOrder, obj.bonusContract, ...obj.contracts]) {
       if (!cur || (cur !== obj.activeOrder && !cur.isTimed)) continue;
-      const old = jobs.find(job => job.id === cur.id);
+      const old = jobs.get(cur.id);
       if (!old) continue;
       const hours = (cur.rewardedHours ?? 0) - (old.rewardedHours ?? 0);
       const speed = cur === obj.activeOrder ? 1.5 : 1;
@@ -259,7 +312,7 @@ function sanitizeSaveWithServerTime(rawSave, existingSaveRow, serverNow) {
           cur.targetParcels !== old.targetParcels || cur.progress > cur.targetParcels ||
           cur.progress - old.progress > elapsed * speed + 3600 * hours + 5 ||
           (cur.completed && cur.progress < cur.targetParcels)) {
-        throw new Error('Thời gian đơn hàng không hợp lệ.');
+        throw new SaveError('Thời gian đơn hàng không hợp lệ.');
       }
     }
   }
@@ -290,7 +343,7 @@ app.get('/api/time', (req, res) => {
 });
 
 // 3. Register
-app.post('/api/auth/register', authRateLimit, async (req, res) => {
+app.post('/api/auth/register', authRateLimit, saveBody, async (req, res) => {
   try {
     const rawUser = String(req.body.username || '').trim();
     const password = String(req.body.password || '');
@@ -301,10 +354,8 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
         error: 'Tên đăng nhập phải dài 3–24 ký tự (chữ cái, số, _, ., -).'
       });
     }
-    if (password.length < 6 || password.length > 72) {
-      return res.status(400).json({
-        error: 'Mật khẩu phải từ 6 đến 72 ký tự.'
-      });
+    if (passwordProblem(password)) {
+      return res.status(400).json({ error: passwordProblem(password) });
     }
 
     const existing = db.findUserByUsername(rawUser);
@@ -319,6 +370,7 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
       try {
         initial = sanitizeSaveWithServerTime(req.body.initialSave, null, now);
       } catch (error) {
+        if (!(error instanceof SaveError)) throw error;
         return res.status(400).json({ error: error.message });
       }
     }
@@ -347,7 +399,7 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
 });
 
 // 4. Login
-app.post('/api/auth/login', authRateLimit, async (req, res) => {
+app.post('/api/auth/login', authRateLimit, loginNameLimit, async (req, res) => {
   try {
     const rawUser = String(req.body.username || '').trim();
     const password = String(req.body.password || '');
@@ -362,6 +414,7 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
       return res.status(401).json({ error: 'Sai tên đăng nhập hoặc mật khẩu.' });
     }
 
+    loginNameLimit.forget(req);
     const now = Date.now();
     db.updateUserLastLogin(user.id, now);
     const token = signToken(user);
@@ -390,8 +443,8 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
 app.post('/api/auth/password', requireAuth, authRateLimit, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
-    if (typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 72) {
-      return res.status(400).json({ error: 'Mật khẩu mới phải từ 6 đến 72 ký tự.' });
+    if (typeof newPassword !== 'string' || passwordProblem(newPassword)) {
+      return res.status(400).json({ error: typeof newPassword === 'string' ? passwordProblem(newPassword) : 'Thiếu mật khẩu mới.' });
     }
     const user = req.user;
     if (typeof currentPassword !== 'string' || !await bcrypt.compare(currentPassword, db.getPasswordHash(user.id))) {
@@ -494,7 +547,7 @@ app.get('/api/save', requireAuth, (req, res) => {
 });
 
 // 8. Save Cloud Progress (with server-time anti-cheat validation)
-app.put('/api/save', requireAuth, saveRateLimit, (req, res) => {
+app.put('/api/save', requireAuth, saveRateLimit, saveBody, (req, res) => {
   try {
     const rawSave = req.body && req.body.save;
     if (!rawSave) {
@@ -536,8 +589,9 @@ app.put('/api/save', requireAuth, saveRateLimit, (req, res) => {
       serverNow: now
     });
   } catch (err) {
+    if (err instanceof SaveError) return res.status(400).json({ error: err.message });
     console.error('[save]', err);
-    res.status(400).json({ error: err.message || 'Không thể lưu tiến độ.' });
+    res.status(500).json({ error: 'Lỗi máy chủ khi lưu tiến độ.' });
   }
 });
 
@@ -555,7 +609,7 @@ const funnelEvents = new Set([
   'tier_2', 'tier_3', 'tier_4', 'tier_5', 'ad_request', 'ad_complete', 'ad_cancel',
   'return_d1', 'return_d3', 'return_d7', 'return_d30', 'pwa_install'
 ]);
-const eventRateLimit = createRateLimit({ windowMs: 60_000, max: 120, keyOf: req => req.ip || 'unknown' });
+const eventRateLimit = createRateLimit({ windowMs: 60_000, max: 120, keyOf: clientAddress });
 app.post('/api/event', eventRateLimit, (req, res) => {
   const name = req.body?.name;
   if (!funnelEvents.has(name)) return res.status(400).json({ error: 'Sự kiện không hợp lệ.' });
@@ -615,9 +669,22 @@ app.get('*', (req, res, next) => {
   }).catch(next);
 });
 
+// Body parser and file errors answer in the API's own shape, without a stack trace.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error('[server]', err);
+  if (!req.path.startsWith('/api/')) return res.sendStatus(status);
+  res.status(status).json({
+    error: status === 413 ? 'Dữ liệu gửi lên quá lớn.' : status < 500 ? 'Yêu cầu không hợp lệ.' : 'Lỗi máy chủ.'
+  });
+});
+
 async function start() {
   await db.initDb(DB_PATH);
-  app.listen(PORT, () => {
+  // HOST=127.0.0.1 keeps the port private when a reverse proxy runs on the same machine.
+  const host = (process.env.HOST || '').trim();
+  app.listen(...(host ? [PORT, host] : [PORT]), () => {
     console.log(`\n🐱 Đế Chế Kho Vận V5.3 Server đang chạy tại: http://localhost:${PORT}`);
     console.log(`   - API giờ máy chủ: http://localhost:${PORT}/api/time`);
     console.log(`   - API Tài khoản & Cloud Save:          http://localhost:${PORT}/api/auth/me\n`);

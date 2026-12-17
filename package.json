@@ -8,7 +8,8 @@
     "start": "node server/index.js",
     "analytics": "node server/analytics.js",
     "test": "node tools/run-tests.cjs",
-    "check:release": "node tools/check-release.cjs"
+    "check:release": "node tools/check-release.cjs",
+    "sim": "node tools/sim-economy.cjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

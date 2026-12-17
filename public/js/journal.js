@@ -11,6 +11,32 @@
     cold_chain: tr('Kho lạnh', 'Cold chain'), cat_lounge: tr('Phòng mèo', 'Lounge')
   });
 
+  // Round up to a tidy 2-significant-digit number (1234 -> 1300, 87 -> 87, 15230 -> 16000).
+  const nice = n => {
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const whole = Math.ceil(n);
+    const step = Math.pow(10, Math.max(0, String(whole).length - 2));
+    return Math.ceil(whole / step) * step;
+  };
+  // Sustainable parcels per second, used to scale mission goals to the warehouse.
+  function sustainableRate() {
+    try {
+      const g = bridge()?.getMetrics();
+      if (!g) return 0;
+      const rate = Math.min(g.effectiveThroughput, g.truckCount * g.truckCapacity / g.tripTime);
+      return Number.isFinite(rate) && rate > 0 ? rate : 0;
+    } catch { return 0; }
+  }
+  // Goals are fixed when a period starts so they never move mid-period.
+  function periodTargets(s, kind) {
+    const rate = sustainableRate();
+    if (kind === 'day') return {
+      delivered: Math.max(12, nice(rate * 600)), upgrades: 2 + 2 * (Math.max(1, Number(s.tier) || 1) - 1)
+    };
+    if (kind === 'week') return { delivered: Math.max(250, nice(rate * 7200)), skills: 10 };
+    return { delivered: Math.max(80, nice(rate * 1800)) };
+  }
+
   // Baselines travel with the save. Reset at midnight in Vietnam and on Monday.
   let nextUpdate = 0;
   function update(s, force = false) {
@@ -20,20 +46,20 @@
     const monday = day - (day + 3) % 7;
     if (!s.journal || typeof s.journal !== 'object' || Array.isArray(s.journal)) s.journal = {};
     const j = s.journal;
-    const snapshot = () => ({
+    const snapshot = kind => ({
       delivered: s.totalDelivered, upgrades: s.stats.upgradesBought,
-      skills: s.stats.skillsUsed, seconds: s.simTimeSec, claims: []
+      skills: s.stats.skillsUsed, seconds: s.simTimeSec, claims: [], targets: periodTargets(s, kind)
     });
     if (!Array.isArray(j.today?.claims) || j.day == null || j.day < day) {
       j.day = day;
-      j.today = snapshot();
+      j.today = snapshot('day');
     }
     if (!Array.isArray(j.weekly?.claims) || j.week == null || j.week < monday) {
       j.week = monday;
-      j.weekly = snapshot();
+      j.weekly = snapshot('week');
       j.event = null;
     }
-    if (day >= monday + 5 && !Array.isArray(j.event?.claims)) j.event = snapshot();
+    if (day >= monday + 5 && !Array.isArray(j.event?.claims)) j.event = snapshot('event');
   }
   const pausedShops=new WeakSet();
   const drainingShops=new WeakSet(), drainedShops=new WeakSet();
@@ -60,13 +86,18 @@
     const j = s.journal;
     const daily = tr('Hôm nay', 'Today'), weekly = tr('Tuần này', 'This week');
     const parcels = tr('Giao kiện hàng', 'Deliver parcels');
+    // Older saves have no targets: fall back to the original fixed goals.
+    const goal = (period, key, fallback) => {
+      const value = period?.targets?.[key];
+      return Number.isFinite(value) && value > 0 ? value : fallback;
+    };
     const list = [
-      [daily, j.today, 'delivered', parcels, 12, 30],
-      [daily, j.today, 'upgrades', tr('Nâng cấp dây chuyền', 'Upgrade stages'), 2, 30],
-      [weekly, j.weekly, 'delivered', parcels, 250, 180],
-      [weekly, j.weekly, 'skills', tr('Dùng kỹ năng mèo', 'Use cat skills'), 10, 120]
+      [daily, j.today, 'delivered', parcels, goal(j.today, 'delivered', 12), 30],
+      [daily, j.today, 'upgrades', tr('Nâng cấp dây chuyền', 'Upgrade stages'), goal(j.today, 'upgrades', 2), 30],
+      [weekly, j.weekly, 'delivered', parcels, goal(j.weekly, 'delivered', 250), 180],
+      [weekly, j.weekly, 'skills', tr('Dùng kỹ năng mèo', 'Use cat skills'), goal(j.weekly, 'skills', 10), 120]
     ];
-    if (Array.isArray(j.event?.claims)) list.push([tr('Chuyến tốc hành cuối tuần', 'Weekend express'), j.event, 'delivered', parcels, 80, 150]);
+    if (Array.isArray(j.event?.claims)) list.push([tr('Chuyến tốc hành cuối tuần', 'Weekend express'), j.event, 'delivered', parcels, goal(j.event, 'delivered', 80), 150]);
     const totals = { delivered: s.totalDelivered, upgrades: s.stats.upgradesBought, skills: s.stats.skillsUsed };
     return list.map(([group, period, key, label, target, seconds]) => ({
       id: (period === j.today ? 'day' : period === j.weekly ? 'week' : 'event') + '-' + key,
@@ -115,6 +146,22 @@
   const line = (label, value) => '<div class="line"><span>' + label + '</span><strong>' + value + '</strong></div>';
   const action = (key, text, disabled = false) =>
     '<button class="action" data-action="' + key + '"' + (disabled ? ' disabled' : '') + '>' + text + '</button>';
+  const chestText = n => n > 0 ? ' · +' + n + '🎁' : '';
+  const cloneValue = v => v === undefined ? undefined :
+    typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
+  // Everything a daily claim can change, so a failed save can be undone.
+  const claimBackup = s => ({
+    core: [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate],
+    managerChests: cloneValue(s.managerChests), chestCashBatches: cloneValue(s.chestCashBatches)
+  });
+  function restoreClaim(s, backup) {
+    [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate] = backup.core;
+    for (const key of ['managerChests', 'chestCashBatches'])
+      if (backup[key] === undefined) delete s[key]; else s[key] = backup[key];
+  }
+  const shownDayKey = 'cat_le_shown_day';
+  const readShownDay = () => { try { return localStorage.getItem(shownDayKey); } catch { return null; } };
+  const writeShownDay = day => { try { localStorage.setItem(shownDayKey, String(day)); } catch {} };
 
   // Render the 7-day login event frame using the hand-drawn mockup artwork with interactive overlays.
   function renderLoginEvent(statusMsg = '') {
@@ -122,6 +169,7 @@
     if (!b) return;
     const s = b.getState();
     update(s, true);
+    loginEventDialog.setAttribute('aria-label', tr('Sự kiện đăng nhập 7 ngày', '7-Day Login Event'));
     const daily = b.daily();
     const done = daily.claimable ? daily.day - 1 : ((s.dailyStreak - 1) % 7 + 1);
     const schedule = typeof b.dailySchedule === 'function'
@@ -133,7 +181,7 @@
           reputation: [1, 1, 2, 2, 3, 4, 6][i]
         }));
 
-    // Coordinates (%) matching each day card on assets/login-event-frame-mockup.png (1752x2336).
+    // Coordinates (%) matching each day card on assets/login-event-frame-mockup.webp (1752x2336).
     const daySlots = [
       { left: 19.2, top: 35.3 }, { left: 40.5, top: 35.3 }, { left: 61.7, top: 35.3 },
       { left: 19.2, top: 50.7 }, { left: 40.5, top: 50.7 }, { left: 61.7, top: 50.7 }
@@ -145,26 +193,26 @@
       const cls = 'le-art-slot' + (isDone ? ' is-done' : '') + (isToday ? ' is-today' : '');
       const pos = daySlots[i];
       return '<div class="' + cls + '" style="left:' + pos.left + '%;top:' + pos.top + '%;">' +
-        '<span class="le-art-val">+$' + num(item.cash) + ' · +' + item.reputation + '★</span>' +
+        '<span class="le-art-val">+$' + num(item.cash) + '<br>+' + item.reputation + '★' + chestText(item.chests) + '</span>' +
       '</div>';
     }).join('');
 
-    const day7 = schedule[6] || { day: 7, label: tr('Rương Tiếp Tế Lớn', 'Grand Supply'), cash: daily.cash, reputation: 6 };
+    const day7 = schedule[6] || { day: 7, label: tr('Rương Tiếp Tế Lớn', 'Grand Supply'), cash: daily.cash, reputation: 6, chests: daily.chests };
     const day7Done = 6 < done;
     const day7Today = daily.claimable && daily.day === 7;
     const day7Cls = 'le-art-slot le-art-day7' + (day7Done ? ' is-done' : '') + (day7Today ? ' is-today' : '');
 
     loginEventDialog.innerHTML =
       '<div class="le-art-wrap">' +
-        '<img class="le-art-bg" src="assets/login-event-frame-mockup.png" alt="' + tr('Sự kiện đăng nhập 7 ngày', '7-Day Login Event') + '">' +
+        '<img class="le-art-bg" src="assets/login-event-frame-mockup.webp" width="1752" height="2336" decoding="async" alt="' + tr('Sự kiện đăng nhập 7 ngày', '7-Day Login Event') + '">' +
         '<button class="le-art-close" data-le-close aria-label="' + tr('Đóng', 'Close') + '"></button>' +
         firstSix +
         '<div class="' + day7Cls + '">' +
-          '<span class="le-art-val le-art-val7">+$' + num(day7.cash) + ' · +' + day7.reputation + ' ★</span>' +
+          '<span class="le-art-val le-art-val7">+$' + num(day7.cash) + ' · +' + day7.reputation + ' ★' + chestText(day7.chests) + '</span>' +
         '</div>' +
         '<button class="le-art-claim' + (daily.claimable ? ' is-ready' : ' is-claimed') + '" data-le-claim' + (daily.claimable ? '' : ' disabled') + '>' +
           (daily.claimable
-            ? '<span class="le-art-claim-sub">+$' + num(daily.cash) + '</span>'
+            ? '<span class="le-art-claim-sub">+$' + num(daily.cash) + chestText(daily.chests) + '</span>'
             : '<span class="le-art-claimed-lbl">' + tr('ĐÃ NHẬN', 'CLAIMED') + '</span>') +
         '</button>' +
         '<div class="le-art-msg">' + (statusMsg || (!daily.claimable ? tr('Chuỗi ', 'Streak ') + (s.dailyStreak || 0) + tr(' ngày · Quay lại ngày mai!', ' days · See you tomorrow!') : '')) + '</div>' +
@@ -192,14 +240,15 @@
     }
     if (btn.dataset.leClaim != null) {
       const b = bridge(), s = b.getState();
-      const backup = [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate];
+      const backup = claimBackup(s);
       const reward = b.claimDaily();
       if (!reward) return renderLoginEvent('');
       if (!b.saveAndRefresh()) {
-        [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate] = backup;
+        restoreClaim(s, backup);
         renderLoginEvent(tr('Chưa thể lưu. Hãy tải lại.', 'Save failed. Reload.'));
       } else {
-        renderLoginEvent(tr('🎉 Đã nhận +$', '🎉 Claimed +$') + num(reward.cash) + ' & +' + reward.reputation + ' ★');
+        renderLoginEvent(tr('🎉 Đã nhận +$', '🎉 Claimed +$') + num(reward.cash) + ' & +' + reward.reputation + ' ★' +
+          (reward.chests > 0 ? tr(' & +' + reward.chests + ' Rương', ' & +' + reward.chests + ' Chests') : ''));
       }
     }
   };
@@ -393,6 +442,19 @@
       action('cleanup-shift',running?tr('Hủy ca, mở cửa ngay','Cancel and reopen'):tr('Bắt đầu ca dọn','Start clear-out'),
         !running&&(!cut.pending||pausedShops.has(s)||!b.canJournalJump()))+'</article>';
   }
+  const advancedKey = 'cat_journal_advanced_v1';
+  const readAdvanced = () => { try { return localStorage.getItem(advancedKey) === '1'; } catch { return false; } };
+  const writeAdvanced = on => { try { localStorage.setItem(advancedKey, on ? '1' : '0'); } catch {} };
+  // Advanced tools stay visible while any of their settings is active, so nothing is hidden and stuck.
+  function advancedForced(s) {
+    if (intakePaused(s) || drainingShops.has(s) || stages.some(id => managerPaused(s, id))) return true;
+    const board = window.CatDispatchBoard;
+    if (!board) return false;
+    try {
+      return (Array.isArray(s.trucks) && s.trucks.some(t => board.held(t))) ||
+        board.reserveMode(s) !== 'off' || board.roadLimit(s) > 0 || s.dispatchBatching === true;
+    } catch { return false; }
+  }
   function operations(s, b) {
     const g = b.getMetrics();
     const fleet = g.truckCount * g.truckCapacity / g.tripTime;
@@ -416,16 +478,33 @@
         (s.cash >= cost ? tr('Đủ vốn! Mở Nâng cấp để thuê quản lý.', 'Ready! Hire a manager in Upgrades.') :
           tr('Cần thêm ', 'Still needed ') + '$' + num(cost - s.cash)));
     }
-    html += shopSign(s,b) + cleanupShift(s,b) + stageSwitcher(s,b) + bufferBeacon(s,g) + dispatchBoard(s);
+    const forced = advancedForced(s), advanced = forced || readAdvanced();
+    if (advanced) html += shopSign(s,b) + cleanupShift(s,b) + stageSwitcher(s,b) + bufferBeacon(s,g) + dispatchBoard(s);
     html += card(tr('Năng suất dự kiến', 'Estimated throughput'), stages.map((id, i) =>
       line(names()[id], rates[i].toFixed(2) + tr(' kiện/s', ' parcels/s')) +
       '<progress max="' + Math.max(...rates, 0.01) + '" value="' + rates[i] + '"></progress>' +
       '<small>' + (s.stages[id].hasManager ? tr('Tự động', 'Automated') : tr('Thuê quản lý', 'Hire manager') + ' $' + num(b.hireCost(id))) + '</small>'
     ).join('') +
       line(tr('Doanh thu dự kiến', 'Estimated revenue'), '$' + num(Math.min(g.effectiveThroughput, fleet) * g.parcelValue) + '/s'));
-    html += card(tr('Khi rời kho', 'Offline income'), line(tr('Quản lý', 'Managers'), managers + '/3 · ' + [0,18,45,75][managers] + '%') +
-      line(tr('Giới hạn', 'Limit'), g.offlineCapSec / 3600 + 'h') +
-      line(tr('Ước tính 1 giờ từ đầu', 'Fresh 1h estimate'), '$' + num(b.offlineEstimate(3600))));
+    const info = typeof b.offlineInfo === 'function' ? b.offlineInfo() :
+      { shares: [0, 0.2, 0.35, 0.5], boostSec: 300, boostMult: 1.5, capSec: g.offlineCapSec };
+    const capSec = Number.isFinite(info.capSec) ? info.capSec : (g.offlineCapSec || 0);
+    const boostMin = Math.round((info.boostSec || 0) / 60);
+    html += card(tr('Khi rời kho', 'Offline income'),
+      line(tr('Quản lý', 'Managers'), managers + '/3 · ' + Math.round((info.shares?.[managers] || 0) * 100) + '%') +
+      '<small>' + tr('của doanh thu bền vững', 'of sustainable revenue') + '</small>' +
+      line(tr(boostMin + ' phút đầu', 'First ' + boostMin + ' minutes'), '×' + info.boostMult) +
+      line(tr('Giới hạn', 'Limit'), Math.round(capSec / 360) / 10 + 'h') +
+      (managers === 0 ? '<p>' + tr('Thuê ít nhất một quản lý để có thu nhập khi vắng mặt.', 'Hire at least one manager to earn while away.') + '</p>' :
+        line(tr('Ước tính 1 giờ từ đầu', 'Fresh 1h estimate'), '$' + num(b.offlineEstimate(3600))) +
+        line(tr('Ước tính khi vắng đủ giới hạn', 'Estimate at the cap'), '$' + num(b.offlineEstimate(capSec))) +
+        '<small>' + tr('Giới hạn và hệ số ' + boostMin + ' phút đầu tính lại sau khi bạn chơi 5 phút và giao được hàng.',
+          'The limit and the ' + boostMin + '-minute boost start over after you play 5 minutes and deliver.') + '</small>'));
+    html += '<article class="advanced-tools"><h3>' + tr('Công cụ nâng cao', 'Advanced tools') + '</h3><p>' +
+      tr('Ngưng đón khách, ca dọn kho, công tắc từng khâu và bảng điều phối xe.', 'Pause intake, clear-out shift, per-stage switches and the dispatch board.') +
+      (forced ? ' ' + tr('Đang hiện vì có thiết lập nâng cao đang bật.', 'Shown because an advanced setting is active.') : '') + '</p>' +
+      action('advanced-toggle', advanced ? tr('Ẩn công cụ nâng cao', 'Hide advanced tools') : tr('Hiện công cụ nâng cao', 'Show advanced tools'), forced) +
+      '</article>';
     return html;
   }
 
@@ -467,18 +546,18 @@
     const done = daily.claimable ? daily.day - 1 : (s.dailyStreak - 1) % 7 + 1;
     let html = orderTicket(s) + card(tr('Điểm danh 7 ngày', '7-day check-in'),
       '<div class="days">' + Array.from({length: 7}, (_, i) => i < done ? '<b class="done">✓</b>' : '<b>' + (i + 1) + '</b>').join('') + '</div>' +
-      action('daily', daily.claimable ? tr('Nhận ', 'Claim ') + '$' + num(daily.cash) + ' · +' + daily.reputation + ' ★' : tr('Đã nhận hôm nay', 'Claimed today'), !daily.claimable) +
+      action('daily', daily.claimable ? tr('Nhận ', 'Claim ') + '$' + num(daily.cash) + ' · +' + daily.reputation + ' ★' + chestText(daily.chests) : tr('Đã nhận hôm nay', 'Claimed today'), !daily.claimable) +
       '<button class="event-cta" data-action="open-login-event">🎁 ' + tr('Mở Khung Sự Kiện Đăng Nhập 7 Ngày', 'Open 7-Day Login Event Frame') + '</button>' +
       '<p><small>' + tr('Đổi ngày lúc 0h, tuần mới từ thứ Hai (GMT+7).', 'Resets at midnight and on Mondays (GMT+7).') + '</small></p>', true);
     for (const task of tasks(s)) {
       const ready = task.count >= task.target;
       html += card(task.group + ' · ' + task.label,
         '<progress value="' + task.count + '" max="' + task.target + '"></progress>' +
-        line(Math.min(task.count, task.target) + '/' + task.target,
+        line(num(Math.min(task.count, task.target)) + '/' + num(task.target),
           action(task.id,
             task.claimed ? '✓' : (ready ? tr('Nhận ', 'Claim ') : '') + '$' + num(task.cash), task.claimed || !ready)));
     }
-    if (!s.journal.event) html += card(tr('Chuyến tốc hành cuối tuần', 'Weekend express'), tr('Thứ Bảy và Chủ nhật · Giao 80 kiện để nhận thưởng.', 'Saturday and Sunday · Deliver 80 parcels for a bonus.'));
+    if (!s.journal.event) html += card(tr('Chuyến tốc hành cuối tuần', 'Weekend express'), tr('Thứ Bảy và Chủ nhật · Giao hàng để nhận thưởng.', 'Saturday and Sunday · Deliver parcels for a bonus.'));
     return html;
   }
 
@@ -564,8 +643,8 @@
     html += card(tr('Nên đầu tư vào đâu?', 'Where to invest?'), '<p>' + action[waiting] + '</p>' +
       line(tr('Giá tăng 1 cấp · ', 'One level · ') + names()[waiting], money(b.upgradeCost(waiting))));
     return html + card(tr('Nguồn thu khác', 'Other income'),
-      tr('Nhận thưởng nhiệm vụ, hoàn thành đơn khách và hợp đồng. Có ít nhất một quản lý thì kho có thu nhập khi vắng mặt. Xem mức và giới hạn ở tab Kho.',
-        'Claim quests, orders and contracts. Hire a manager to unlock offline earnings. See rates and caps under Floor.'));
+      tr('Nhận thưởng nhiệm vụ, hoàn thành đơn khách và hợp đồng. Có ít nhất một quản lý thì kho có thu nhập khi vắng mặt. Xem mức và giới hạn ở tab Vận hành.',
+        'Claim quests, orders and contracts. Hire a manager to unlock offline earnings. See rates and caps under Operations.'));
   }
 
   function throughputChart(s) {
@@ -630,7 +709,7 @@
     update(s, true);
     getPinnedLabel(s);
     dialog.querySelector('h2').textContent = tr('Sổ tay kho', 'Warehouse journal');
-    const titles = [tr('Kho', 'Floor'), tr('Kinh tế', 'Economy'), tr('Thưởng', 'Rewards'), tr('Mèo', 'Cats'), tr('Thống kê', 'Stats')];
+    const titles = [tr('Vận hành', 'Operations'), tr('Kinh tế', 'Economy'), tr('Thưởng', 'Rewards'), tr('Mèo', 'Cats'), tr('Thống kê', 'Stats')];
     dialog.querySelector('nav').innerHTML = titles.map((title, i) =>
       '<button aria-pressed="' + (i === tab) + '" data-tab="' + i + '">' + title + '</button>').join('');
     lastContent = [operations, economy, missions, cats, analytics][tab](s, b);
@@ -714,6 +793,10 @@
     }
     const b = bridge(), s = b.getState();
     update(s, true);
+    if (id === 'advanced-toggle') {
+      if (!advancedForced(s)) writeAdvanced(!readAdvanced());
+      return render();
+    }
     if (/^truck-go-[1-9]\d*$/.test(id || '')) {
       const number=Number(id.slice(9));
       const result=b.journalDispatchTruck(number,manualLot);
@@ -834,7 +917,7 @@
       if (result.combo) message.textContent = tr('Phối hợp +5 giây', 'Combo +5 seconds');
       return render();
     }
-    const backup = [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate];
+    const backup = claimBackup(s);
     let task, cash;
     if (id === 'daily') {
       const reward = b.claimDaily();
@@ -849,24 +932,24 @@
       s.totalEarned += cash;
     }
     if (!b.saveAndRefresh()) {
-      [s.cash, s.totalEarned, s.reputation, s.dailyStreak, s.lastDailyClaimDate] = backup;
+      restoreClaim(s, backup);
       if (task) task.period.claims.pop();
       message.textContent = tr('Chưa thể lưu. Hãy tải lại.', 'Save failed. Reload.');
     } else message.textContent = '+$' + num(cash);
     render();
   };
 
-  let autoOpenedLoginEvent = false;
   setInterval(() => {
     const b = bridge();
     if (!b) return;
     const s = b.getState();
     update(s, true);
     getPinnedLabel(s);
-    // Auto-open the 7-day login event once per day after first delivery when claimable.
-    if (!autoOpenedLoginEvent && s.totalDelivered > 0 && b.daily().claimable && !sessionStorage.getItem('le_shown_day_' + dayNumber())) {
-      autoOpenedLoginEvent = true;
-      sessionStorage.setItem('le_shown_day_' + dayNumber(), '1');
+    // Auto-open the 7-day login event once per day on this device, only after the guide is done
+    // and no other panel is open. Not marked as shown until it actually opens.
+    if (s.totalDelivered > 0 && s.simTimeSec >= 300 && b.canJournalJump() && !document.querySelector('dialog[open]') &&
+        readShownDay() !== String(dayNumber()) && b.daily().claimable) {
+      writeShownDay(dayNumber());
       openLoginEvent();
     }
     const focused = document.activeElement;
@@ -883,7 +966,10 @@
           template.innerHTML = content;
           const current = main.querySelector('.dispatch-board');
           const incoming = template.content.querySelector('.dispatch-board');
-          main.querySelector('.buffer-beacon').replaceWith(template.content.querySelector('.buffer-beacon'));
+          const beacon = main.querySelector('.buffer-beacon'), nextBeacon = template.content.querySelector('.buffer-beacon');
+          if (!current || !incoming || !beacon || !nextBeacon) main.innerHTML = content;
+          else {
+          beacon.replaceWith(nextBeacon);
           if (!focused.matches(".dispatch-policy button"))
             current.querySelector(".dispatch-policy").replaceWith(incoming.querySelector(".dispatch-policy"));
           if (focused.matches(".stock-reserve button")) {
@@ -907,6 +993,7 @@
           const exportCSV=details.querySelector('[data-action="receipt-csv"]');
           exportCSV.disabled=incoming.querySelector('[data-action="receipt-csv"]').disabled;
           if (depotFocus) current.querySelector('[data-action="'+depotFocus+'"]')?.focus({preventScroll:true});
+          }
         }
         lastContent = content;
       }

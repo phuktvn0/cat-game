@@ -193,3 +193,37 @@ for (const [id,need] of Object.entries(grid.unlockAt)) {
 }
 assert.equal(opened,Object.values(grid.unlockAt).reduce((n,t)=>n+4-t,0));
 console.log("PASS:",Object.keys(grid.unlockAt).length,"tier items stay out of lower tiers and fit their default cells at their tier");
+
+// Editor frame (read from the source: the DOM class only exists in the browser). The 10 secondary
+// buttons live in one closed <details id="cat-layout-more"> inside the footer, above Cancel / Turn / Apply;
+// the 7 main controls stay outside it.
+const editorSource = readFileSync(path.join(__dirname,"..","public","js","room-grid.js"),"utf8");
+const frame = /wrapper\.innerHTML=`([\s\S]*?)`;/.exec(editorSource)?.[1];
+assert(frame,"editor markup not found");
+assert.equal((frame.match(/<dialog /g)||[]).length,1);
+assert.equal((frame.match(/<details /g)||[]).length,1);
+const detailsStart = frame.indexOf('<details id="cat-layout-more"'), detailsEnd = frame.indexOf("</details>");
+assert(detailsStart>0 && detailsEnd>detailsStart);
+assert(!/<details[^>]*\bopen\b/.test(frame),"tools block must start closed");
+assert(/<summary>\s*<span><\/span>\s*<\/summary>/.test(frame.slice(detailsStart,detailsEnd)));
+const idsIn = html => [...html.matchAll(/<button\b[^>]*\bid="cat-layout-([\w-]+)"/g)].map(m=>m[1]);
+const more = idsIn(frame.slice(detailsStart,detailsEnd));
+const outside = idsIn(frame.slice(0,detailsStart)+frame.slice(detailsEnd)).concat(
+  /<select\b[^>]*\bid="cat-layout-list"/.test(frame) ? ["list"] : []);
+const secondary = ["code-open","photo","path-toggle","future-toggle","suggest","compare","tag","stamp-save","stamp-load","restore-default"];
+const primary = ["list","next","undo","redo","cancel","rotate","save"];
+assert.deepEqual([...more].sort(),[...secondary].sort());
+for (const id of primary) assert(outside.includes(id),id+" must stay outside the tools block");
+for (const id of secondary) assert(!outside.includes(id),id+" leaked outside the tools block");
+for (const id of ["code-select","code-import","code-close","open"]) assert(outside.includes(id),id);
+// Hidden / pressed state of each moved button is unchanged, and the block sits in the footer above the action row.
+for (const id of ["path-toggle","future-toggle","suggest"])
+  assert(new RegExp('<button[^>]*id="cat-layout-'+id+'"[^>]*\\bhidden').test(frame),id+" must stay hidden by default");
+for (const id of ["path-toggle","future-toggle","compare"])
+  assert(new RegExp('<button[^>]*id="cat-layout-'+id+'"[^>]*aria-pressed="false"').test(frame),id);
+const footer = frame.slice(frame.indexOf("<footer>"),frame.indexOf("</footer>"));
+assert(footer.includes('id="cat-layout-more"'));
+assert(footer.indexOf('id="cat-layout-more"')<footer.indexOf('id="cat-layout-cancel"'));
+assert(footer.indexOf('id="cat-layout-undo"')<footer.indexOf('id="cat-layout-more"'));
+assert(frame.indexOf('id="cat-layout-future-status"')<frame.indexOf("</header>") && frame.indexOf('id="cat-layout-tip"')<frame.indexOf("</header>"));
+console.log("PASS: editor frame keeps the 7 main controls outside and the 10 secondary tools inside one closed #cat-layout-more");

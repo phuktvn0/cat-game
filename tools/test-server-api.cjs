@@ -54,9 +54,11 @@ async function waitForHealth(server, base = origin) {
   assert.fail("Health timeout");
 }
 
-async function request(method, route, status, token, body) {
+// "from" plays the reverse proxy on this machine naming the real client address.
+async function request(method, route, status, token, body, from) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers.Authorization = "Bearer " + token;
+  if (from) headers["X-Forwarded-For"] = from;
   const response = await fetch(origin + "/api/" + route, {
     method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(5000)
   });
@@ -235,9 +237,69 @@ async function main() {
     assert.equal((await raw("/js/khong-co-that.js")).status, 404);
     console.log("PASS: Security headers");
 
-    // Ten auth attempts above share the same IP window.
-    for (let i = 1; i <= 31; i++) await login(password, i <= 20 ? 401 : 429);
+    // Ten auth attempts above share the same IP window. Each name is tried once, so only
+    // the per-address limit can answer 429 here.
+    for (let i = 1; i <= 31; i++) {
+      await request("POST", "auth/login", i <= 20 ? 401 : 429, null, { username: "ip_" + i, password });
+    }
     console.log("PASS: Login rate limit");
+
+    // A proxy on this machine names each client, and every client gets its own window.
+    const attempt = (name, status, from, pass = password) =>
+      request("POST", "auth/login", status, null, { username: name, password: pass }, from);
+    for (let i = 1; i <= 31; i++) await attempt("fw_" + i, i <= 30 ? 401 : 429, "203.0.113.7");
+    await attempt("fw_other", 401, "203.0.113.8");
+    console.log("PASS: Forwarded client address");
+
+    // A client that connects directly cannot choose its own address with a forged header.
+    const lan = Object.values(os.networkInterfaces()).flat().find(net => net && net.family === "IPv4" && !net.internal);
+    const direct = async i => (await fetch("http://" + lan.address + ":" + port + "/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100." + i },
+      body: JSON.stringify({ username: "direct_" + i, password }),
+      signal: AbortSignal.timeout(5000)
+    })).status;
+    const reachable = lan && await direct(1).catch(() => 0);
+    if (reachable) {
+      assert.equal(reachable, 401);
+      for (let i = 2; i <= 30; i++) assert.equal(await direct(i), 401);
+      assert.equal(await direct(31), 429);
+      console.log("PASS: Forged forwarding header is ignored on a direct connection");
+    } else {
+      console.log("SKIP: no reachable external interface to test a direct connection");
+    }
+
+    // Guessing one account is slowed even when the guesses come from many addresses.
+    for (let i = 1; i <= 20; i++) await attempt("victim_acc", 401, "203.0.113." + (20 + i));
+    const locked = await attempt("Victim_Acc", 429, "203.0.113.99");
+    assert.match(locked.error, /15 phút/);
+    await attempt("another_acc", 401, "203.0.113.99");
+    const owner = await request("POST", "auth/register", 201, null, { username: "limit_ok", password }, "203.0.113.10");
+    for (let i = 1; i <= 15; i++) await attempt("limit_ok", 401, "203.0.113.10", "wrong-" + i);
+    await attempt("limit_ok", 200, "203.0.113.10");
+    for (let i = 1; i <= 10; i++) await attempt("limit_ok", 401, "203.0.113.10", "wrong-" + i);
+    console.log("PASS: Per-account login limit");
+
+    // Bcrypt would silently drop everything after 72 bytes.
+    const register = (name, pass, status) =>
+      request("POST", "auth/register", status, null, { username: name, password: pass }, "203.0.113.11");
+    assert.match((await register("long_pass", "ậ".repeat(25), 400)).error, /72 byte/);
+    await register("long_pass", "ậ".repeat(24), 201);
+    await register("short_pass", "12345", 400);
+    console.log("PASS: Password length in bytes");
+
+    // A save cannot stall the server or fill the disk, and a bad one is the client's error.
+    const good = { ...save, totalEarned: 100, lastSavedAt: Date.now() };
+    const send = (body, status) => request("PUT", "save", status, owner.token, body);
+    const job = id => ({ id, isTimed: true, progress: 0, targetParcels: 1 });
+    await send({ userId: owner.user.id, baseRevision: 0, save: { ...good, contracts: Array.from({ length: 17 }, (_, i) => job(i)) } }, 400);
+    await send({ userId: owner.user.id, baseRevision: 0, save: { ...good, trucks: Array(65).fill({}) } }, 400);
+    await send({ userId: owner.user.id, baseRevision: 0, save: "{" }, 400);
+    assert.match((await send({ userId: owner.user.id, baseRevision: 0, save: { ...good, junk: "x".repeat(600000) } }, 413)).error, /quá lớn/);
+    const stored = await send({ userId: owner.user.id, baseRevision: 0, save: { ...good, contracts: Array.from({ length: 16 }, (_, i) => job(i)) } }, 200);
+    await send({ userId: owner.user.id, baseRevision: stored.updatedAt, save: { ...good, contracts: Array.from({ length: 16 }, (_, i) => job(i)) } }, 200);
+    await request("POST", "event", 413, null, { name: "session_start", junk: "x".repeat(20000) }, "203.0.113.12");
+    console.log("PASS: Save size and shape limits");
   } finally {
     if (server) await server.stop();
     fs.rmSync(dir, { recursive: true, force: true });

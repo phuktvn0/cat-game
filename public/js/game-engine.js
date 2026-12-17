@@ -24880,7 +24880,9 @@
                 (this.height = 1),
                 (this.lineSpacing = 0),
                 (this.letterSpacing = 0),
-                this.style.resolution === 0 && (this.style.resolution = 1),
+                // Chữ mặc định vẽ theo độ phân giải kết xuất của game (xem catRenderScale).
+                this.style.resolution === 0 &&
+                  (this.style.resolution = window.__CAT_RENDER_SCALE__ || 1),
                 (this._crop = this.resetCropObject()),
                 (this._textureKey = f()),
                 (this.texture = g.sys.textures.addCanvas(
@@ -80562,7 +80564,42 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       for (let m of Wn) m();
     }
   }
-  var Ot = 540,
+  // Số điểm ảnh kết xuất cho mỗi đơn vị thiết kế của khung 540×960. Màn hình mật độ cao vẽ ở 2×
+  // để chữ và nét vẽ không nhoè. Thêm ?res=1 vào địa chỉ hoặc đặt localStorage "cat_render_scale"
+  // để ép giá trị khác (ví dụ cho máy yếu).
+  function catRenderScale() {
+    let pick = (value) => {
+      let n = Number(value);
+      return n >= 1 && n <= 3 ? n : 0;
+    };
+    let forced = 0;
+    try {
+      forced = pick(new URLSearchParams(window.location.search).get("res"));
+    } catch {}
+    // Trình duyệt chặn lưu trữ sẽ ném lỗi ở đây; khi đó vẫn chọn tự động như thường.
+    try {
+      forced = forced || pick(window.localStorage.getItem("cat_render_scale"));
+    } catch {}
+    if (forced) return forced;
+    if ((window.devicePixelRatio || 1) < 1.5) return 1;
+    // Chrome báo máy có từ 2 GB RAM trở xuống: giữ 1× để không tụt khung hình.
+    return navigator.deviceMemory && navigator.deviceMemory <= 2 ? 1 : 2;
+  }
+  // Mã game luôn dùng toạ độ thiết kế. Camera phóng theo RES; con trỏ được đổi về đơn vị thiết kế
+  // trong ld(), nên phép đổi con trỏ → thế giới của camera phải nhân lại RES.
+  function catSharpen(scene) {
+    let cam = scene.cameras.main;
+    if (cam.catSharp) return;
+    cam.catSharp = !0;
+    cam.setZoom(RES);
+    cam.centerOn(Ot / 2, qt / 2);
+    let toWorld = cam.getWorldPoint;
+    cam.getWorldPoint = function (x, y, out) {
+      return toWorld.call(this, x * RES, y * RES, out);
+    };
+  }
+  var RES = (window.__CAT_RENDER_SCALE__ = catRenderScale()),
+    Ot = 540,
     qt = 960,
     Il = 1,
     Dl = 0.8,
@@ -80573,8 +80610,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     Hl = { inbound: 35, sorting: 30, dispatch: 50 },
     zl = 1.24,
     Gl = 0.12,
-    pi = [10, 25, 50, 100, 150, 200],
-    qr = [1.75, 1.8, 2, 2.5, 3, 3.5],
+    pi = [10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500],
+    qr = [1.75, 1.8, 2, 2.5, 3, 3.5, 2, 2, 2, 2, 2, 2],
     Vl = 0.15,
     Yl = 0.35,
     Xl = 0.7,
@@ -82482,6 +82519,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         baseCash: 400,
         revenueMinutes: 4,
         reputation: 2,
+        chests: 1,
       },
       {
         day: 4,
@@ -82502,6 +82540,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         baseCash: 1100,
         revenueMinutes: 6,
         reputation: 3,
+        chests: 1,
       },
       {
         day: 6,
@@ -82522,6 +82561,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         baseCash: 2500,
         revenueMinutes: 8,
         reputation: 6,
+        chests: 3,
       },
     ]),
     Di = We(() => [
@@ -82539,7 +82579,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     sh = 1,
     nh = 300,
     rh = 4 * 3600,
-    ah = 0.75,
+    ah = 0.5,
     zi = 180,
     oh = 110,
     Zs = 180,
@@ -83765,7 +83805,9 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         (p = (l = o.facilities) == null ? void 0 : l[c]) != null &&
         p.unlocked &&
         (u += 10);
-    let d = 100 + i + n + e + r + a + u,
+    // Danh Vọng của tài sản xa xỉ: cứ 10 điểm cộng 1 Sức hút tối đa.
+    let fame = Math.floor(Lr(o).fame / 10),
+      d = 100 + i + n + e + r + a + u + fame,
       f = Math.min(
         Math.floor(d / 2),
         Math.max(0, Math.floor(o.attractionPenalty || 0)),
@@ -83780,6 +83822,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       items: e,
       cafe: r,
       city: a + u,
+      fame,
     };
   }
   function Th(o, m, t) {
@@ -84294,7 +84337,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     earliest: 75,
     separation: 95,
     recoveryAfterDouble: 150,
-    returnBonusSec: 420,
+    returnBonusSec: 3600,
     vipContractSec: 260,
     maxUnlockShare: 0.28,
   };
@@ -84379,11 +84422,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       : Math.floor(m.unlockCost * qi.maxUnlockShare);
   }
   function ia(o) {
-    return (
-      Math.min(300, o) +
-      Math.min(1500, Math.max(0, o - 300)) * 0.3 +
-      Math.max(0, o - 1800) * 0.08
-    );
+    // 5 phút đầu ×1,5 rồi tuyến tính; trần thời gian do offlineCapSec chặn trong Wu().
+    return Math.min(300, o) * 1.5 + Math.max(0, o - 300);
   }
   var Xe = {
       openingAtBaseThrough: 3,
@@ -86105,7 +86145,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       let g = Gt(o);
       bonusCash = Math.max(
         50,
-        Math.round((g.effectiveRevenuePerSec || 1) * sp.cashSec),
+        Math.round((to(g) || 1) * sp.cashSec),
       );
       o.cash += bonusCash;
       o.totalEarned = (o.totalEarned || 0) + bonusCash;
@@ -86478,7 +86518,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
                 : o % 2 === 0
                   ? 14400
                   : 28800,
-      rate = Math.max(1, m.effectiveRevenuePerSec || 1),
+      rate = Math.max(1, to(m) || 1),
       e = Math.max(150, Math.round(durs * rate * (t ? 2.2 : 1.35) * l));
     return {
       id: `ct-${o}`,
@@ -87040,6 +87080,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       label: t.label,
       cash: l,
       reputation: t.reputation,
+      chests: t.chests ?? 0,
       claimable: mo(o, m),
     };
   }
@@ -87050,9 +87091,10 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       (o.cash += t.cash),
       (o.totalEarned += t.cash),
       (o.reputation += t.reputation),
+      t.chests > 0 && Fr(o, t.chests, mi(o, 30, 60)),
       (o.dailyStreak = (o.dailyStreak ?? 0) + 1),
       (o.lastDailyClaimDate = go(m)),
-      { day: t.day, cash: t.cash, reputation: t.reputation }
+      { day: t.day, cash: t.cash, reputation: t.reputation, chests: t.chests }
     );
   }
   function Lu(o) {
@@ -87541,7 +87583,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
     if (!managers) return { directCash: 0, pending: null };
     // Smooth the gap between hiring the second and third manager.
     let l = $e(o),
-      h = [0, 0.18, 0.45, ah][managers],
+      h = [0, 0.2, 0.35, ah][managers],
       i = o.pendingOffline,
       n =
         o.offlineMeter ??
@@ -87842,8 +87884,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "First Boss Ride",
       ),
       description: A(
-        "Ch\u1EA1m huy hi\u1EC7u C\u1EA5p g\xF3c tr\xEAn-tr\xE1i v\xE0o Ph\xF2ng Tr\u01B0ng B\xE0y mua Xe Tay Ga ($1.2K)",
-        "Tap your Lv badge (top-left) and buy the Pastel Scooter ($1.2K)",
+        `Ch\u1EA1m huy hi\u1EC7u C\u1EA5p g\xF3c tr\xEAn-tr\xE1i v\xE0o Ph\xF2ng Tr\u01B0ng B\xE0y mua Xe Tay Ga (${mt(wi.find((x) => x.id === "lux_scooter").cost)})`,
+        `Tap your Lv badge (top-left) and buy the Pastel Scooter (${mt(wi.find((x) => x.id === "lux_scooter").cost)})`,
       ),
       target: 1,
       rewardCash: 600,
@@ -87886,8 +87928,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Unlock Hub Tier 2",
       ),
       description: A(
-        `Mở khóa Hạng 2 (${mt(oe[2].unlockCost)}) nâng giá trị hàng ${formatMultiplier(oe[2].skuMult)} & mở Kho Lạnh`,
-        `Unlock Tier 2 (${mt(oe[2].unlockCost)}) for ${formatMultiplier(oe[2].skuMult)} parcel value & Cold Storage`,
+        `Mở khóa Hạng 2 (${mt(oe[2].unlockCost)} · Cấp ${oe[2].minStageLevel} · ★${oe[2].minReputation}) nâng giá trị hàng ${formatMultiplier(oe[2].skuMult)} & mở Kho Lạnh`,
+        `Unlock Tier 2 (${mt(oe[2].unlockCost)} · Lv.${oe[2].minStageLevel} · ★${oe[2].minReputation}) for ${formatMultiplier(oe[2].skuMult)} parcel value & Cold Storage`,
       ),
       target: 2,
       rewardCash: 3500,
@@ -87977,8 +88019,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Unlock Hub Tier 3",
       ),
       description: A(
-        `M\u1EDF kh\xF3a H\u1EA1ng 3 (${mt(oe[3].unlockCost)} \xB7 C\u1EA5p 25 \xB7 \u26058) m\u1EDF Trung Chuy\u1EC3n & B\u1EBFn T\xE0u`,
-        `Unlock Tier 3 (${mt(oe[3].unlockCost)} \xB7 Lv.25 \xB7 \u26058) for Cross-Dock & Harbor Customs`,
+        `M\u1EDF kh\xF3a H\u1EA1ng 3 (${mt(oe[3].unlockCost)} \xB7 C\u1EA5p ${oe[3].minStageLevel} \xB7 \u2605${oe[3].minReputation}) m\u1EDF Trung Chuy\u1EC3n & B\u1EBFn T\xE0u`,
+        `Unlock Tier 3 (${mt(oe[3].unlockCost)} \xB7 Lv.${oe[3].minStageLevel} \xB7 \u2605${oe[3].minReputation}) for Cross-Dock & Harbor Customs`,
       ),
       target: 3,
       rewardCash: 65e3,
@@ -88040,8 +88082,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Unlock Hub Tier 4",
       ),
       description: A(
-        `M\u1EDF kh\xF3a H\u1EA1ng 4 (${mt(oe[4].unlockCost)} \xB7 C\u1EA5p 50 \xB7 \u260522) m\u1EDF B\xE3i Bay & Th\xF9ng L\u1EDBn`,
-        `Unlock Tier 4 (${mt(oe[4].unlockCost)} \xB7 Lv.50 \xB7 \u260522) for Drone Hub & Containers`,
+        `M\u1EDF kh\xF3a H\u1EA1ng 4 (${mt(oe[4].unlockCost)} \xB7 C\u1EA5p ${oe[4].minStageLevel} \xB7 \u2605${oe[4].minReputation}) m\u1EDF B\xE3i Bay & Th\xF9ng L\u1EDBn`,
+        `Unlock Tier 4 (${mt(oe[4].unlockCost)} \xB7 Lv.${oe[4].minStageLevel} \xB7 \u2605${oe[4].minReputation}) for Drone Hub & Containers`,
       ),
       target: 4,
       rewardCash: 95e4,
@@ -88101,8 +88143,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         "Unlock Hub Tier 5",
       ),
       description: A(
-        `M\u1EDF kh\xF3a H\u1EA1ng 5 (${mt(oe[5].unlockCost)} \xB7 C\u1EA5p 80 \xB7 \u260545) th\u1ED1ng l\u0129nh b\u1EA7u tr\u1EDDi`,
-        `Unlock Tier 5 (${mt(oe[5].unlockCost)} \xB7 Lv.80 \xB7 \u260545) to rule the skies`,
+        `M\u1EDF kh\xF3a H\u1EA1ng 5 (${mt(oe[5].unlockCost)} \xB7 C\u1EA5p ${oe[5].minStageLevel} \xB7 \u2605${oe[5].minReputation}) th\u1ED1ng l\u0129nh b\u1EA7u tr\u1EDDi`,
+        `Unlock Tier 5 (${mt(oe[5].unlockCost)} \xB7 Lv.${oe[5].minStageLevel} \xB7 \u2605${oe[5].minReputation}) to rule the skies`,
       ),
       target: 5,
       rewardCash: 25e6,
@@ -88149,7 +88191,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             ? o.stats.upgradesBought
             : o.stats.ftlTrips,
       i = wo(l, h),
-      n = Math.max(20, $e(o).effectiveRevenuePerSec);
+      n = Math.max(20, to($e(o)));
     return (o.quest.assigned = {
       index: t,
       baseline: h,
@@ -88254,7 +88296,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
             target: 1,
             completed: !1,
             rewardCash: Math.round(
-              Math.max(20, $e(o).effectiveRevenuePerSec) * 130,
+              Math.max(20, to($e(o))) * 130,
             ),
             rewardReputation: 2,
           });
@@ -89085,6 +89127,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       "guide_boss_showroom",
       "guide_map_areas",
       "guide_branch_prestige",
+      "guide_first_branch",
       "guide_quests_ach",
       "guide_tier_2",
       "guide_tier_3",
@@ -89579,6 +89622,28 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           ),
         ],
       },
+      guide_first_branch: {
+        id: "guide_first_branch",
+        chapterTag: A("CHI NHÁNH ĐẦU TIÊN", "FIRST BRANCH"),
+        title: A(
+          "Tiệm Nhà Mình Sang Châu Lục Mới",
+          "The Family Shop Goes Overseas",
+        ),
+        story: A(
+          'Mèo Lan ở lại trông tiệm cũ, dúi vào tay bạn chiếc bàn tính của ông: "Sang đó nhớ mở cửa đúng giờ nhé, sếp!" Bạn bắt đầu lại ở châu lục mới, mang theo ✦ Sao Toàn Cầu.',
+          `Lan stays to mind the old shop and hands you Grandpa's abacus: "Open on time over there, boss!" You start fresh on a new continent, carrying your ✦ Global Stars.`,
+        ),
+        howTo: [
+          A(
+            "✦ Mỗi Sao Toàn Cầu cộng vĩnh viễn +100% doanh thu.",
+            "✦ Each Global Star adds a permanent +100% revenue.",
+          ),
+          A(
+            "🔒 Quản Lý, Thẻ, Công nghệ ★ và Phòng Trưng Bày vẫn theo bạn.",
+            "🔒 Managers, Cards, Tech ★ and the Showroom come with you.",
+          ),
+        ],
+      },
       guide_quests_ach: {
         id: "guide_quests_ach",
         chapterTag: A(
@@ -89612,8 +89677,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Automated Fulfillment Hub",
         ),
         story: A(
-          `Hàng mới giá trị ${formatMultiplier(oe[2].skuMult)} lần, mở khóa xe nâng và cho phép xây Kho Lạnh!`,
-          `New Fragile Cargo pays ${formatMultiplier(oe[2].skuMult)}, unlocking forklifts and Cold Storage!`,
+          `Mèo Lan rưng rưng: "Ông mà thấy tiệm mình có dây chuyền chắc cười cả ngày!" Hàng mới giá trị ${formatMultiplier(oe[2].skuMult)} lần, mở khóa xe nâng và cho phép xây Kho Lạnh!`,
+          `Lan tears up: "If Grandpa saw a conveyor in our shop, he'd grin all day!" New Fragile Cargo pays ${formatMultiplier(oe[2].skuMult)}, unlocking forklifts and Cold Storage!`,
         ),
         howTo: [
           A(
@@ -89634,8 +89699,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Intercity Freight Network",
         ),
         story: A(
-          `Hàng Chuỗi Lạnh giá trị ${formatMultiplier(oe[3].skuMult)} cùng Trung Chuyển Nhanh +25% hiệu suất xuất bến!`,
-          `Cold-Chain cargo pays ${formatMultiplier(oe[3].skuMult)} with Cross-Docking (+25% speed)!`,
+          `Ông Nội gửi thư: "Hồi đó ông đạp xe ba ngày mới tới tỉnh bên, giờ cháu đi một đêm!" Hàng Chuỗi Lạnh giá trị ${formatMultiplier(oe[3].skuMult)} cùng Trung Chuyển Nhanh +25% hiệu suất xuất bến!`,
+          `Grandpa writes: "It took me three days to pedal there. You do it overnight!" Cold-Chain cargo pays ${formatMultiplier(oe[3].skuMult)} with Cross-Docking (+25% speed)!`,
         ),
         howTo: [
           A(
@@ -89653,8 +89718,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         chapterTag: A("L\xCAN H\u1EA0NG 4!", "HUB TIER 4 UNLOCKED!"),
         title: A("C\u1EA3ng Bi\u1EC3n H\xE0ng H\xF3a", "Container Seaport Hub"),
         story: A(
-          `Lô Hàng Xuất Khẩu giá trị ${formatMultiplier(oe[4].skuMult)} với đội xe đầu kéo 3 chiếc khổng lồ!`,
-          `Container freight pays ${formatMultiplier(oe[4].skuMult)} with massive heavy rigs!`,
+          `Mèo Lan treo chiếc xe đạp cũ của ông ở văn phòng cảng: "Để nhớ mình bắt đầu từ đâu." Lô Hàng Xuất Khẩu giá trị ${formatMultiplier(oe[4].skuMult)} với đội xe đầu kéo 3 chiếc khổng lồ!`,
+          `Lan hangs Grandpa's old cargo bike in the port office: "So we remember where we started." Container freight pays ${formatMultiplier(oe[4].skuMult)} with massive heavy rigs!`,
         ),
         howTo: [
           A(
@@ -89675,8 +89740,8 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
           "Global Air Cargo Empire",
         ),
         story: A(
-          `Hàng Không giá trị ${formatMultiplier(oe[5].skuMult)} cùng Máy Bay Vận Tải bay trên bầu trời!`,
-          `Air Cargo pays ${formatMultiplier(oe[5].skuMult)} with heavy cargo planes soaring overhead!`,
+          `Ông Nội lần đầu đi máy bay, ngắm logo tiệm nhà trên thân tàu bay: "Giữ lửa giỏi lắm, cháu ạ!" Hàng Không giá trị ${formatMultiplier(oe[5].skuMult)} cùng Máy Bay Vận Tải bay trên bầu trời!`,
+          `Grandpa takes his first flight under the family logo: "You kept the dream alive, kiddo!" Air Cargo pays ${formatMultiplier(oe[5].skuMult)} with heavy cargo planes soaring overhead!`,
         ),
         howTo: [
           A(
@@ -89770,6 +89835,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
         (super("BootScene"), V(this, "textureAliases", {}));
       }
       preload() {
+        catSharpen(this);
         this.cameras.main.setBackgroundColor("#fff6eb");
         let m = this.add.graphics();
         (m.fillStyle(16769720, 1),
@@ -94860,6 +94926,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
       }
       create() {
         var m;
+        catSharpen(this);
         uc(this);
         let t = this.restartData;
         if (
@@ -94899,6 +94966,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
                 label: t.label,
                 cash: mi(this.state, t.revenueMinutes * 60, t.baseCash),
                 reputation: t.reputation,
+                chests: t.chests ?? 0,
               })),
             claimDaily: () => Pu(this.state),
             reward: seconds => mi(this.state, seconds, 20),
@@ -94917,7 +94985,7 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               if (oa(draft, id, "x1").upgraded !== 1) return null;
               const summarize = g => ({
                 throughput: g.effectiveThroughput,
-                revenue: g.effectiveRevenuePerSec,
+                revenue: to(g),
                 bottleneck: g.bottleneck,
               });
               return {
@@ -94955,6 +95023,12 @@ texCoord = mod(texCoord, 1.0) * outFrame.zw + outFrame.xy;`,
               const metrics = Gt(this.state);
               return yo(this.state, metrics, metrics.truckCapacity, metrics.truckCapacity).cash;
             },
+            offlineInfo: () => ({
+              shares: [0, 0.2, 0.35, ah],
+              boostSec: 300,
+              boostMult: 1.5,
+              capSec: $e(this.state).offlineCapSec,
+            }),
             offlineEstimate: seconds => {
               const snapshot = structuredClone(this.state);
               snapshot.pendingOffline = snapshot.offlineMeter = null;
@@ -97272,9 +97346,17 @@ ${mt(y.buildCost)}`,
         if (this.state.stages[stage].hasManager) return;
         if (!this.queuedManualTap.has(stage))
           this.queuedManualTap.set(stage, { btn, expires: performance.now() + 1000 });
-        this.tweens.killTweensOf(btn);
-        btn.setScale(1);
-        this.tweens.add({ targets: btn, scale: 0.95, duration: 50, yoyo: !0 });
+        // Nháy nhẹ để báo đã nhận chạm. Không đụng scale: nút đang được hướng dẫn phóng to
+        // sẽ bị thu về cỡ thường nếu đặt lại scale ở đây.
+        if (!btn.tapAckPending) {
+          const alpha = btn.alpha;
+          btn.tapAckPending = !0;
+          btn.setAlpha(alpha * 0.7);
+          this.time.delayedCall(70, () => {
+            btn.tapAckPending = !1;
+            btn.active && btn.setAlpha(alpha);
+          });
+        }
       }
       vibrateManualTap() {
         if (!we().fx) return;
@@ -97976,7 +98058,7 @@ ${mt(y.buildCost)}`,
           })
           .setOrigin(0.5);
         let cbTxt = this.add
-          .text(0, 14, A("Th\u1EBB M\xE8o", "Cat Cards"), {
+          .text(0, 14, A("Th\u1EBB M\xE8o", "Cards"), {
             fontFamily: "system-ui, sans-serif",
             fontSize: "10.5px",
             fontStyle: "bold",
@@ -100461,7 +100543,8 @@ REROLL`,
               ? (Is(),
                 this.redrawWorldTierState(!0),
                 _t(this.state),
-                this.closeModals())
+                this.closeModals(),
+                this.tryShowFeatureGuide("guide_first_branch"))
               : Ut(),
             this.refreshAllUi());
         }),
@@ -103362,13 +103445,17 @@ Top visual form reached! \u{1F3C6}`,
               let st =
                 window.CatCloudAuth && window.CatCloudAuth.getStatus
                   ? window.CatCloudAuth.getStatus()
-                  : { user: null, conflict: !1 };
-              let lbl = st.user
+                  : { user: null, conflict: !1, sessionExpired: !1 };
+              let lbl = st.sessionExpired
+                ? A("⚠ Phiên hết hạn · Đăng nhập lại", "⚠ Session expired · Sign in again")
+                : st.user
                 ? st.conflict
                   ? A("\u26A0 Tài khoản Cloud · Cần tải lại", "\u26A0 Cloud Account · Reload Needed")
+                  : st.syncError
+                  ? A("\u26A0 Chưa đồng bộ được · Bấm để xem", "\u26A0 Sync is failing · Tap for details")
                   : A("\u2601 Tài khoản: ", "\u2601 Account: ") + (st.user.displayName || st.user.username)
                 : A("\u2601 Đăng nhập · Lưu Cloud", "\u2601 Sign In · Cloud Save");
-              let col = st.user ? (st.conflict ? z.coral : z.mint) : z.amber;
+              let col = st.sessionExpired ? z.coral : st.user ? (st.conflict || st.syncError ? z.coral : z.mint) : z.amber;
               this.drawPlanButton(this.settingsAuthBtn, 424, 46, !0, lbl, col);
             })(),
           this.drawPlanButton(
@@ -104522,7 +104609,7 @@ Base reward: ${mt(t.cash)}${h}`,
         ((this.hintStage = T),
           this.revPillText.setText(
             c
-              ? `+${mt(u.effectiveRevenuePerSec)}/${A("g", "s")} \xB7 ${fe(u.effectiveThroughput)}`
+              ? `+${mt(to(u))}/${A("g", "s")} \xB7 ${fe(u.effectiveThroughput)}`
               : T
                 ? A(
                     `\u{1F449} Ch\u1EA1m "${Us[T]}" \u1EDF ${Fe[T]}`,
@@ -106163,9 +106250,9 @@ ${Math.floor(tt * 100)}%`
             Z = Lr(this.state);
           this.bossHeaderText.setText(
             A(
-              `S\u1EBFp M\xE8o C\u1EA5p ${q} \xB7 KN ${j}/${lt} \xB7 T\xE0i s\u1EA3n: ${Z.count}/${wi.length} (${Z.fame} Danh V\u1ECDng)
+              `S\u1EBFp M\xE8o C\u1EA5p ${q} \xB7 KN ${j}/${lt} \xB7 T\xE0i s\u1EA3n: ${Z.count}/${wi.length} (${Z.fame} Danh V\u1ECDng \u2192 +${Math.floor(Z.fame / 10)} S\u1EE9c h\xFAt)
 Th\u01B0\u1EDFng v\u0129nh vi\u1EC5n: +${Math.round(Z.speedBonus * 100)}% t\u1ED1c \u0111\u1ED9 \xB7 +${Math.round(Z.valueBonus * 100)}% gi\xE1 tr\u1ECB \xB7 +${Math.round(Z.ftlBonus * 100)}% \u0110\u1EA7y xe`,
-              `Cat Boss Lv.${q} \xB7 EXP ${j}/${lt} \xB7 Assets: ${Z.count}/${wi.length} (${Z.fame} Fame)
+              `Cat Boss Lv.${q} \xB7 EXP ${j}/${lt} \xB7 Assets: ${Z.count}/${wi.length} (${Z.fame} Fame \u2192 +${Math.floor(Z.fame / 10)} Attraction)
 Permanent perks: +${Math.round(Z.speedBonus * 100)}% speed \xB7 +${Math.round(Z.valueBonus * 100)}% value \xB7 +${Math.round(Z.ftlBonus * 100)}% Full-Load`,
             ),
           );
@@ -106668,8 +106755,8 @@ Cargo: ${q.skuName} (\xD7${q.skuMult}) \xB7 Cross-Dock +25% \xB7 Global Air Frei
               this.dailySubText.setText(
                 G.claimable
                   ? A(
-                      `S\u1EB5n s\xE0ng nh\u1EADn: +${mt(G.cash)} & \u2605${G.reputation} Uy t\xEDn`,
-                      `Ready: +${mt(G.cash)} & \u2605${G.reputation} Rep`,
+                      `S\u1EB5n s\xE0ng nh\u1EADn: +${mt(G.cash)} & \u2605${G.reputation} Uy t\xEDn${G.chests ? ` \xB7 +${G.chests} R\u01B0\u01A1ng` : ""}`,
+                      `Ready: +${mt(G.cash)} & \u2605${G.reputation} Rep${G.chests ? ` \xB7 +${G.chests} Chests` : ""}`,
                     )
                   : A(
                       `\u0110\xE3 nh\u1EADn h\xF4m nay (Chu\u1ED7i ${this.state.dailyStreak} ng\xE0y) \xB7 Quay l\u1EA1i ng\xE0y mai!`,
@@ -107116,8 +107203,8 @@ GUIDE`,
     },
     od = {
       type: Yr,
-      width: Ot,
-      height: qt,
+      width: Ot * RES,
+      height: qt * RES,
       parent: "game-container",
       backgroundColor: "#0d1520",
       scale: { mode: dn.FIT, autoCenter: dn.CENTER_BOTH },
@@ -107125,6 +107212,18 @@ GUIDE`,
     };
   function ld(o) {
     let m = new Xr({ ...od, parent: o });
+    if (RES !== 1) {
+      // Con trỏ báo theo đơn vị thiết kế (0–540 × 0–960) dù canvas lớn hơn RES lần.
+      let scale = m.scale,
+        toX = scale.transformX,
+        toY = scale.transformY;
+      scale.transformX = function (v) {
+        return toX.call(this, v) / RES;
+      };
+      scale.transformY = function (v) {
+        return toY.call(this, v) / RES;
+      };
+    }
     return (
       Gh(m),
       Bc(() => window.setTimeout(() => m.scale.refresh(), 60)),

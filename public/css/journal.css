@@ -167,6 +167,9 @@
 #journal .lot-picker select {font:inherit;max-width:44vw;padding:.2rem;}
 #journal .lot-picker small {display:block;}
 
+#journal .advanced-tools {background:#fff7eb;border-color:#dec4a3;}
+#journal .advanced-tools p {color:#6b4a36;}
+
 #journal .cleanup-shift[data-cleanup="running"] {background:#fff4df;border-color:#e1bf76}
 #journal .cleanup-shift[data-cleanup="done"] {background:#edf8ee;border-color:#bad8b9}
 #journal [data-cleanup-hint] {color:#8b4524;font-size:.81rem;}
@@ -253,7 +256,7 @@
   border-radius: 50%;
   background: #22a06b;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 900;
   display: grid;
   place-items: center;
@@ -275,17 +278,21 @@
   border: 1px solid #b58454;
   border-radius: 999px;
   padding: 1px 5px;
+  /* Kept below 12px: it sits on the artwork and must fit the 19% wide day card. */
   font-size: 9.5px;
   font-weight: 800;
   color: #3f2616;
   line-height: 1.25;
-  white-space: nowrap;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   box-shadow: 0 1px 2px rgba(74, 45, 29, 0.18);
 }
 
 .le-art-val7 {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 9px;
+  white-space: nowrap;
   background: rgba(255, 250, 230, 0.94);
   border-color: #9c5b14;
   color: #17584e;
@@ -324,11 +331,11 @@
   top: -10px;
   right: -12px;
   background: #f59e0b;
-  color: #fffef6;
+  color: #3f2616;
   border: 1.5px solid #5c3d2e;
   border-radius: 999px;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 900;
   box-shadow: 0 1.5px 0 #5c3d2e;
   white-space: nowrap;
@@ -336,7 +343,7 @@
 .le-art-claimed-lbl {
   font-size: 12.5px;
   font-weight: 900;
-  color: #5a4434;
+  color: #3f2c20;
   letter-spacing: 0.4px;
 }
 
@@ -346,9 +353,17 @@
   right: 8%;
   top: 93.8%;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: #176458;
   text-shadow: 0 1px 0 rgba(255, 250, 238, 0.9);
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #journal, #journal *, #journal *::before, #journal *::after,
+  #login-event-dialog, #login-event-dialog *, #login-event-dialog *::before, #login-event-dialog *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

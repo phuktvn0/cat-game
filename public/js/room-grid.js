@@ -412,6 +412,8 @@
       this.editing=false;
       this.showCustomerPaths=false;
       this.showNextDesk=false;
+      this.moreOpen=false;
+      this.doorNoticeAt=0;
       this.photoEpoch=0;
       this.photoBusy=false;
       this.undoSteps=[]; this.redoSteps=[];
@@ -582,7 +584,14 @@
       this.nav=customerNav(active);
     }
     hasReachableDesk() { return !!this.nav?.desks.length; }
+    // No desk can be reached from the door: serve the head customer at their waiting cell by the
+    // door, so a bad layout slows the shop down instead of locking it.
+    get doorService() {
+      return !!this.nav && !!this.scene.state.customerQueue?.length && !this.hasReachableDesk() &&
+        !this.scene.isTutorialRunning();
+    }
     planCustomerQueue(entries) {
+      if (!this.nav) return new Map();
       const key=entries.map(e=>e.id).join(";");
       if (key===this.planKey && this.plannedNav===this.nav) return this.customerPlans;
       this.planKey=key;
@@ -605,11 +614,10 @@
     }
     receiveStatus() {
       const entry=this.scene.state.customerQueue?.[0];
-      if (!entry) return "";
-      if (!this.hasReachableDesk()) return "blocked";
+      if (!entry || !this.nav) return "";
       if (this.scene.isTutorialRunning()) return "";
       const plan=this.planCustomerQueue(this.scene.state.customerQueue).get(entry.id);
-      if (!plan.desk) return "blocked";
+      if (!plan) return "";
       const p=this.customerPoint(plan.cell);
       const rig=this.scene.customerRigs.find(r=>r.id===entry.id && !r.leaving && !r.served);
       return rig && Math.hypot(rig.container.x-p.x,rig.container.y-p.y)<1 ? "" : "arriving";
@@ -696,19 +704,8 @@
             <div class="grid-choice">
               <select id="cat-layout-list"></select>
               <button id="cat-layout-next" type="button">›</button>
-              <button id="cat-layout-code-open" type="button"><img src="art/operations/layout-code.png" alt=""><span></span></button>
-              <button id="cat-layout-photo" type="button"><img src="art/operations/layout-camera.png" alt="" width="33" height="29" /></button>
             </div>
-            <div class="grid-route-controls">
-              <button id="cat-layout-path-toggle" type="button" aria-pressed="false" hidden></button>
-              <button id="cat-layout-future-toggle" type="button" aria-pressed="false" hidden>
-                <img src="art/operations/future-counter.png" alt=""><span></span>
-              </button>
-            </div>
-            <div class="grid-compare-controls">
-            <button id="cat-layout-suggest" type="button" hidden><img src="art/operations/route-ruler.png" alt=""><span></span></button>
-            <button id="cat-layout-compare" type="button" aria-pressed="false"><img src="art/operations/layout-compare.png" alt=""><span></span></button>
-            </div><small id="cat-layout-future-status" role="status" hidden></small>
+            <small id="cat-layout-future-status" role="status" hidden></small>
             <p id="cat-layout-tip" role="status" hidden></p>
           </header>
           <svg id="cat-layout-map" xmlns="${svgNS}" viewBox="0 0 760 744">
@@ -721,13 +718,24 @@
             <div class="grid-history">
               <button type="button" id="cat-layout-undo"><img src="art/operations/layout-undo.png" alt="" /><span></span></button>
               <button type="button" id="cat-layout-redo"><img src="art/operations/layout-undo.png" alt="" /><span></span></button>
-              <button type="button" id="cat-layout-tag"><img src="art/operations/stock-tags.png" alt="" /><span></span></button>
             </div>
-            <div class="grid-history grid-stamp">
-              <button type="button" id="cat-layout-stamp-save"><img src="art/operations/room-stamp.png" alt="" /><span></span></button>
-              <button type="button" id="cat-layout-stamp-load"></button>
-              <button type="button" id="cat-layout-restore-default"><img src="art/operations/default-grid.png" alt="" /><span></span></button>
-            </div>
+            <details id="cat-layout-more">
+              <summary><span></span></summary>
+              <div class="grid-more-tools">
+                <button id="cat-layout-code-open" type="button"><img src="art/operations/layout-code.png" alt=""><span></span></button>
+                <button id="cat-layout-photo" type="button"><img src="art/operations/layout-camera.png" alt="" width="33" height="29" /></button>
+                <button id="cat-layout-path-toggle" type="button" aria-pressed="false" hidden></button>
+                <button id="cat-layout-future-toggle" type="button" aria-pressed="false" hidden>
+                  <img src="art/operations/future-counter.png" alt=""><span></span>
+                </button>
+                <button id="cat-layout-suggest" type="button" hidden><img src="art/operations/route-ruler.png" alt=""><span></span></button>
+                <button id="cat-layout-compare" type="button" aria-pressed="false"><img src="art/operations/layout-compare.png" alt=""><span></span></button>
+                <button type="button" id="cat-layout-tag"><img src="art/operations/stock-tags.png" alt="" /><span></span></button>
+                <button type="button" id="cat-layout-stamp-save"><img src="art/operations/room-stamp.png" alt="" /><span></span></button>
+                <button type="button" id="cat-layout-stamp-load"></button>
+                <button type="button" id="cat-layout-restore-default"><img src="art/operations/default-grid.png" alt="" /><span></span></button>
+              </div>
+            </details>
             <div class="grid-actions">
               <button type="button" id="cat-layout-cancel"></button>
               <button type="button" id="cat-layout-rotate"></button>
@@ -802,6 +810,8 @@
       byId("restore-default").onclick=()=>this.restoreDefault();
       byId("tag").onclick=()=>this.cycleTag();
       byId("next").onclick=()=>this.choose((this.selected+1)%this.items.length);
+      this.more=byId("more");
+      this.more.addEventListener("toggle",()=>{this.moreOpen=this.more.open;});
       this.list.onchange=()=>this.choose(this.list.selectedIndex);
       this.panel.oncancel=e=>{e.preventDefault();if(this.transferOpen)this.closeTransfer();else this.close();};
       this.panel.addEventListener("keydown",e=>{
@@ -873,6 +883,17 @@
       el.textContent=text||"";
       el.hidden=!text;
     }
+    // Door service is silent otherwise: remind the player now and then, never while the editor is open.
+    announceDoorService(now) {
+      if (this.editing || now<this.doorNoticeAt || !this.doorService || this.hall()!=="inbound") return false;
+      if (typeof this.scene.spawnFloatingText!=="function") return false;
+      this.doorNoticeAt=now+12000;
+      const p=this.customerPoint(this.nav.door);
+      this.scene.spawnFloatingText(p.x,p.y-44,tr(
+        "Chưa có bàn nào tới được · đang nhận tạm tại cửa. Mở Bố trí để sửa.",
+        "No desk is reachable · serving at the door. Open Layout to fix."),"#c54c40");
+      return true;
+    }
     tick() {
       if (!this.editing && this.syncTiers()) this.apply();
       const ready=this.contextReady();
@@ -890,6 +911,7 @@
         }
       }
       if (this.editing && (!ready || this.hall()!==this.room)) this.close();
+      this.announceDoorService(performance.now());
       const hidden=this.editing || !ready;
       if (this.button.hidden!==hidden) this.button.hidden=hidden;
     }
@@ -926,6 +948,8 @@
         const label=localName(it,this.config.slots)+(this.isPlanned(it,this.room) ? tr(" · Dự kiến"," · Planned") : "");
         return new Option(label,it.id);
       }));
+      this.more.open=this.moreOpen;
+      this.more.querySelector("summary > span").textContent=tr("Thêm công cụ","More tools");
       byId("cancel").textContent=tr("Hủy","Cancel");
       byId("rotate").textContent=tr("↻ Xoay 90°","↻ Turn 90°");
       byId("save").textContent=tr("Đặt","Apply");
@@ -1326,6 +1350,11 @@
         labels.append(mark);
       }
     }
+    // Dot on the closed "More tools" summary while any tool inside is switched on.
+    paintMore() {
+      const on=!!this.more.querySelector('button:not([hidden])[aria-pressed="true"]');
+      this.more.querySelector("summary").classList.toggle("has-active",on);
+    }
     paintComparison() {
       for (const id of ["tiles","paths","path-labels"]) byId(id).replaceChildren();
       const k=scaleOf(this.room);
@@ -1343,6 +1372,7 @@
       byId("status").classList.remove("error");
       byId("status").textContent=tr("Đang xem bố trí đang dùng. Bản nháp được giữ nguyên.",
         "Viewing the applied layout. The draft is unchanged.");
+      this.paintMore();
     }
     paint() {
       const compare=byId("compare");
@@ -1417,6 +1447,7 @@
       byId("stamp-load").disabled=!!this.drag || !this.stamp;
       byId("restore-default").disabled=!!this.drag || this.isDefault(this.defaultDraft())===true;
       byId("status").classList.toggle("error",!!this.invalid || accessIssues.length>0 || missing);
+      this.paintMore();
       const notices={
         wall:tr("Vướng tường hoặc lối đi. Chọn ô khác.","Wall or pathway blocked. Pick another tile."),
         taken:tr("Ô này đã có đồ. Chọn ô trống.","Already occupied. Choose a free tile."),
